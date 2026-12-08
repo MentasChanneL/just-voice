@@ -332,6 +332,15 @@ public final class JustVoiceClient implements ClientModInitializer {
                             sessionManager.setEnabled(false);
                             return 1;
                         }))
+                        .then(ClientCommands.literal("join").executes(context -> {
+                            sessionManager.join();
+                            return 1;
+                        }))
+                        .then(ClientCommands.literal("leave").executes(context -> {
+                            resetPushToTalkToggle();
+                            sessionManager.leave();
+                            return 1;
+                        }))
                         .then(ClientCommands.literal("reconnect").executes(context -> {
                             sessionManager.reconnect();
                             return 1;
