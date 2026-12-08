@@ -45,6 +45,13 @@ final class VoiceDirectiveTest {
     }
 
     @Test
+    void invitationDeliveryIsNotAJoinOrLeaveDirective() {
+        assertNotNull(VoiceDirective.parse("@VOICE INVITE " + VALID_TOKEN));
+        assertNull(VoiceDirective.parse("@VOICE JOIN"));
+        assertNull(VoiceDirective.parse("@VOICE LEAVE"));
+    }
+
+    @Test
     void rejectsInviteWithoutToken() {
         assertNull(VoiceDirective.parse("@VOICE INVITE"));
     }
