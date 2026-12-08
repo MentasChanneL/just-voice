@@ -88,6 +88,9 @@ public final class VoiceSessionManager {
         generation++;
         closeResources();
         pendingToken = token;
+        pushToTalkDown = false;
+        microphoneUnavailable = false;
+        microphoneLevel = 0.0f;
         reconnectAttempts = 0;
         nextReconnectAtNanos = 0L;
         reconnectNoticeSent = false;
