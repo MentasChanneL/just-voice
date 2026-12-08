@@ -19,7 +19,6 @@
   "message.justvoice.invitation_required": "No invitation is available. Wait for an invitation from the world.",
   "message.justvoice.enable_before_join": "Enable voice with /justvoice on first.",
   "message.justvoice.already_connected": "You are already connected to a voice room.",
-  "message.justvoice.connecting": "A voice-room connection is already in progress.",
   "message.justvoice.left_room": "You left the voice room. Your invitation is saved; use /justvoice join to re-enter.",
   "message.justvoice.not_connected": "You are not connected to a voice room.",
   "message.justvoice.voice_disabled": "Voice chat disabled.",
