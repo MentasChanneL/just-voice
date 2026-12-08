@@ -1,6 +1,7 @@
 package dev.mentaschannel.justvoice.client.render;
 
 import dev.mentaschannel.justvoice.client.assets.MicIconManager;
+import dev.mentaschannel.justvoice.client.render.PlayerSkinCache;
 import dev.mentaschannel.justvoice.JustVoiceClient;
 import dev.mentaschannel.justvoice.voice.VoiceSessionManager;
 
@@ -11,9 +12,7 @@ import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.gui.components.PlayerFaceExtractor;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.client.renderer.RenderPipelines;
-import net.minecraft.client.resources.DefaultPlayerSkin;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.PlayerSkin;
 
@@ -148,21 +147,11 @@ public final class SpeakerHudRenderer {
     }
 
     /**
-     * Skin profiles are already known to the Minecraft client from the player
-     * list. Do not download skin URLs or ask the voice server for textures.
+     * Uses the current player-list skin when available and falls back to the
+     * per-server cache when a hidden player was removed from that list.
      */
     private static PlayerSkin resolvePlayerSkin(Minecraft client, String playerName) {
-        if (client.getConnection() != null) {
-            PlayerInfo playerInfo = client.getConnection().getPlayerInfoIgnoreCase(playerName);
-            if (playerInfo != null) {
-                PlayerSkin skin = playerInfo.getSkin();
-                if (skin != null) {
-                    return skin;
-                }
-            }
-        }
-
-        return DefaultPlayerSkin.getDefaultSkin();
+        return PlayerSkinCache.resolve(client, playerName);
     }
 
     private static void renderMicrophoneIcon(
