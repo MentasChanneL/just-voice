@@ -17,7 +17,8 @@ public record VoiceClientConfig(String voiceHost, int voicePort, Path certificat
     private static final String HOST_KEY = "voice-host";
     private static final String PORT_KEY = "voice-port";
     private static final String CERT_KEY = "ca-cert-file";
-    private static final String DEFAULT_HOST = "191.44.108.2";
+    private static final String DEFAULT_HOST = "justvoice.2m3v.top";
+    private static final String LEGACY_DEFAULT_HOST = "191.44.108.2";
     private static final String HOST_PLACEHOLDER = "voice.example.invalid";
     private static final String FILE_NAME = "just-voice.properties";
 
@@ -45,7 +46,16 @@ public record VoiceClientConfig(String voiceHost, int voicePort, Path certificat
             }
         }
 
-        String host = properties.getProperty(HOST_KEY, "").trim();
+        String host = properties.getProperty(HOST_KEY, DEFAULT_HOST).trim();
+        if (host.equalsIgnoreCase(LEGACY_DEFAULT_HOST)) {
+            host = DEFAULT_HOST;
+            properties.setProperty(HOST_KEY, host);
+            try (Writer writer = Files.newBufferedWriter(configFile)) {
+                properties.store(writer, "Just Voice QUIC server configuration.");
+            } catch (IOException exception) {
+                LOGGER.warning("Could not migrate Just Voice server address: " + exception.getMessage());
+            }
+        }
         int port = parsePort(properties.getProperty(PORT_KEY, "24454"));
         Path certificate = parseCertificate(properties.getProperty(CERT_KEY, ""));
 
