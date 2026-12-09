@@ -16,8 +16,9 @@ import java.util.concurrent.atomic.AtomicReference;
 
 /**
  * Owns the client's temporary voice invitation, room session, roster and PTT capture.
- * Receiving an invitation only stores its token; a QUIC JOIN is sent only by an
- * explicit join/reconnect action. The token is memory-only.
+ * Receiving an invitation immediately starts a room connection when local voice is
+ * enabled; otherwise the token remains pending for a later manual join. The token is
+ * memory-only.
  */
 public final class VoiceSessionManager {
     private static final Logger LOGGER = LoggerFactory.getLogger("justvoice");
@@ -80,8 +81,8 @@ public final class VoiceSessionManager {
     }
 
     /**
-     * Stores a received token without opening a transport or joining a room.
-     * The next explicit /justvoice join or /justvoice reconnect action consumes it.
+     * Stores a received token and immediately joins when local voice is enabled.
+     * With local voice disabled, it only replaces the pending invitation.
      */
     public synchronized void invite(String token) {
         // Replacing an invitation invalidates any connection attempt using the old token.
@@ -101,7 +102,7 @@ public final class VoiceSessionManager {
             JustVoiceChat.warn("message.justvoice.token_saved_disabled");
             return;
         }
-        JustVoiceChat.info("message.justvoice.invitation_ready");
+        join();
     }
 
     private synchronized void connectWithCredentials(VoiceCredentials credentials, boolean reconnecting) {
@@ -618,6 +619,7 @@ public final class VoiceSessionManager {
         reconnectAttempts = 0;
         nextReconnectAtNanos = 0L;
         reconnectNoticeSent = false;
+        JustVoiceChat.info("message.justvoice.connecting");
         connectPendingToken(false);
     }
 

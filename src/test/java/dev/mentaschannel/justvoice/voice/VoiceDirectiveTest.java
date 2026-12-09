@@ -45,7 +45,7 @@ final class VoiceDirectiveTest {
     }
 
     @Test
-    void invitationDeliveryIsNotAJoinOrLeaveDirective() {
+    void onlyInviteAndCloseAreSupportedActionBarDirectives() {
         assertNotNull(VoiceDirective.parse("@VOICE INVITE " + VALID_TOKEN));
         assertNull(VoiceDirective.parse("@VOICE JOIN"));
         assertNull(VoiceDirective.parse("@VOICE LEAVE"));
