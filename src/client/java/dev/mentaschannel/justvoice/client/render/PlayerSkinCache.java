@@ -3,7 +3,7 @@ package dev.mentaschannel.justvoice.client.render;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.client.resources.DefaultPlayerSkin;
-import net.minecraft.client.resources.PlayerSkin;
+import net.minecraft.world.entity.player.PlayerSkin;
 
 import java.util.Locale;
 import java.util.Map;

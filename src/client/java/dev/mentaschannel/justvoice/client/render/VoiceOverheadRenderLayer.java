@@ -14,8 +14,8 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.RenderLayerParent;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
-import net.minecraft.client.renderer.entity.player.PlayerRenderer;
-import net.minecraft.client.renderer.entity.state.PlayerRenderState;
+import net.minecraft.client.renderer.entity.player.AvatarRenderer;
+import net.minecraft.client.renderer.entity.state.AvatarRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.EntityType;
@@ -23,7 +23,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 
 /** Renders the animated speaker icon above players who are currently speaking. */
-public final class VoiceOverheadRenderLayer extends RenderLayer<PlayerRenderState, PlayerModel> {
+public final class VoiceOverheadRenderLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
     private static final ResourceLocation SPEAKER_TEXTURE = ResourceLocation.fromNamespaceAndPath(
             JustVoiceClient.MOD_ID,
             "textures/gui/sprites/speaker.png"
@@ -32,14 +32,14 @@ public final class VoiceOverheadRenderLayer extends RenderLayer<PlayerRenderStat
     private static final float HEAD_OFFSET = 0.92f;
     private static final int FULL_BRIGHT = 0x00F000F0;
 
-    private VoiceOverheadRenderLayer(RenderLayerParent<PlayerRenderState, PlayerModel> renderer) {
+    private VoiceOverheadRenderLayer(RenderLayerParent<AvatarRenderState, PlayerModel> renderer) {
         super(renderer);
     }
 
     public static void register() {
         LivingEntityFeatureRendererRegistrationCallback.EVENT.register(
                 (entityType, entityRenderer, registrationHelper, context) -> {
-                    if (entityType == EntityType.PLAYER && entityRenderer instanceof PlayerRenderer playerRenderer) {
+                    if (entityType == EntityType.PLAYER && entityRenderer instanceof AvatarRenderer<?> playerRenderer) {
                         registrationHelper.register(new VoiceOverheadRenderLayer(playerRenderer));
                     }
                 }
@@ -51,7 +51,7 @@ public final class VoiceOverheadRenderLayer extends RenderLayer<PlayerRenderStat
             PoseStack poseStack,
             MultiBufferSource bufferSource,
             int packedLight,
-            PlayerRenderState state,
+            AvatarRenderState state,
             float yRot,
             float xRot
     ) {
@@ -86,10 +86,9 @@ public final class VoiceOverheadRenderLayer extends RenderLayer<PlayerRenderStat
     }
 
     /**
-     * PlayerRenderState in 1.21.6 does not retain the entity id. Resolve the
-     * render state against nearby world players using its interpolated position.
+     * Resolve the interpolated avatar render state against nearby world players.
      */
-    private static Player findPlayer(Minecraft client, PlayerRenderState state) {
+    private static Player findPlayer(Minecraft client, AvatarRenderState state) {
         Player closest = null;
         double bestDistance = 2.25;
         for (Player candidate : client.level.players()) {
