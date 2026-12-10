@@ -11,9 +11,7 @@ import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.gui.components.PlayerFaceRenderer;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.client.renderer.RenderPipelines;
-import net.minecraft.client.resources.DefaultPlayerSkin;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.client.resources.PlayerSkin;
 
@@ -151,18 +149,12 @@ public final class SpeakerHudRenderer {
      * Skin profiles are already known to the Minecraft client from the player
      * list. Do not download skin URLs or ask the voice server for textures.
      */
+    /**
+     * Resolve the live player-list skin first and fall back to the per-server
+     * cache when a player was hidden or removed from the list.
+     */
     private static PlayerSkin resolvePlayerSkin(Minecraft client, String playerName) {
-        if (client.getConnection() != null) {
-            PlayerInfo playerInfo = client.getConnection().getPlayerInfo(playerName);
-            if (playerInfo != null) {
-                PlayerSkin skin = playerInfo.getSkin();
-                if (skin != null) {
-                    return skin;
-                }
-            }
-        }
-
-        return DefaultPlayerSkin.getDefaultSkin();
+        return PlayerSkinCache.resolve(client, playerName);
     }
 
     private static void renderMicrophoneIcon(
