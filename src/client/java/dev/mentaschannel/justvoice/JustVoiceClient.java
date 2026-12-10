@@ -358,7 +358,7 @@ public final class JustVoiceClient implements ClientModInitializer {
         }
 
         @Override
-        protected void renderWidget(
+        protected void renderContents(
                 GuiGraphics graphics,
                 int mouseX,
                 int mouseY,
