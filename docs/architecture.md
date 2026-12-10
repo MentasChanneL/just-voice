@@ -2,7 +2,7 @@
 
 ## Components
 
-1. Fabric client mod — receives a short-lived voice token through a private server action-bar directive, maintains a QUIC room session, captures microphone audio while push-to-talk is held, encodes Opus, and mixes incoming participants locally.
+1. Fabric client mod — receives a short-lived voice invitation through a private server action-bar directive. If local voice is enabled, it immediately opens a QUIC room session; if voice is disabled, it keeps the token pending for a later manual join. It captures microphone audio while push-to-talk is held, encodes Opus, and mixes incoming participants locally.
 2. Minecraft world/module — owns player UUIDs and maps them to opaque, player-specific tokens. It creates and removes voice rooms through the management API and sends each token only to its intended player.
 3. Just Voice Server — one standalone process exposing the authenticated HTTP management API and encrypted QUIC voice transport. It stores room and token state in RAM and relays compressed Opus packets only between peers in the same room.
 
@@ -10,33 +10,39 @@ No Minecraft server-side mod is required when the world integration can call the
 
 ## Trust boundaries and lifecycle
 
-- World-to-backend management requests use HTTPS and the X-World-ID and X-World-API-Key headers.
-- The world API key remains in server-side world/module configuration. It is never included in the Fabric client.
-- A player client receives only its opaque voice token in a private action-bar message. The token is kept in memory and is not written to client files or logs.
-- The backend stores a SHA-256 digest of issued tokens in memory. A room deletion, token revocation, heartbeat expiry, or client leave closes the associated voice session.
-- The QUIC connection validates the server TLS certificate and hostname and negotiates ALPN just-voice/2.
+- World-to-backend management requests use HTTPS. Ordinary room and invitation operations use the `World-API-Key` header; owner registration and key-management operations use the private Bootstrap Key and `Owner-UUID`. Neither key is ever sent to player clients.
+- The world API key remains in server-side world/module configuration and is never included in the Fabric client.
+- Backend `POST /v1/tokens` issues a short-lived participant invitation token and peer metadata in server memory. Issuing that token does not create a QUIC connection, register a live peer, or add anyone to the room roster.
+- The world module sends the opaque token only to its intended player in a private action-bar message. Receiving `@VOICE INVITE <token>` stores/replaces that invitation in client memory and immediately starts a QUIC join when local voice is enabled. If voice is disabled, the token remains pending.
+- The client sends protocol opcode `0x01 JOIN` automatically after an invitation arrives while voice is enabled, or after the player explicitly runs `/justvoice join` or `/justvoice reconnect`. The participant becomes a room member only after the backend validates the token and replies with `0x02 JOINED`.
+- `/justvoice leave` sends a QUIC LEAVE and closes the transport while retaining the invitation in memory. `@VOICE CLOSE` and leaving the Minecraft world also clear the invitation.
+- The backend stores a SHA-256 digest of issued tokens in memory. A room deletion, token revocation, heartbeat expiry, or client leave closes an associated active voice session.
+- The QUIC connection validates the server TLS certificate and hostname and negotiates ALPN `just-voice/2`.
 - The client does not send Minecraft UUIDs. The voice roster contains only short-lived peer IDs and presentation metadata (nickname and color).
-- @VOICE CLOSE immediately stops local audio, discards the pending token, and closes the room connection.
-- /justvoice off is a local mute control: it stops capture and silences incoming playback but keeps the QUIC room membership alive. /justvoice on resumes local audio without rejoining the room.
+- `/justvoice off` is a local mute control: it stops capture and silences incoming playback but keeps existing QUIC room membership alive. `/justvoice on` resumes local audio and never joins a room by itself.
 
 Leading spaces may be added before @VOICE; the client strips them before parsing. Recognized directives are canceled before display. This is visual concealment only: a modified client or packet/debug tool can still inspect the token. Use short-lived, player-specific tokens and revoke them promptly.
 
 ## Client commands
 
-- /justvoice on and /justvoice off — locally enable or mute voice without leaving the room.
-- /justvoice reconnect — force a new QUIC connection using the current in-memory invitation token.
+- `/justvoice join` — manually join the room using the pending invitation token, for example after receiving an invitation while voice was disabled or after `/justvoice leave`.
+- `/justvoice leave` — leave the room but keep the pending token for a later join.
+- `/justvoice on` and `/justvoice off` — enable or mute local capture/playback without changing existing room membership.
+- `/justvoice reconnect` — force a new QUIC connection using the current in-memory invitation token.
+- `/justvoice settings` — open audio device, gain, volume, and microphone icon settings.
+- `/justvoice players` — open participant-specific volume and mute controls.
+- `/justvoice list` — print the currently known room roster.
 
-Temporary QUIC/network failures trigger automatic reconnect attempts after 1, 2, 4, 8, 15, and then 30 seconds. Retries continue while the Minecraft world connection remains active and local voice is enabled. An expired or revoked invitation stops retries because the world integration must issue a fresh token. Leaving the Minecraft world clears the in-memory token and cancels reconnect.
-- /justvoice settings — open audio device, gain, volume, and microphone icon settings.
-- /justvoice players — open participant-specific volume and mute controls.
-- /justvoice list — print the currently known room roster.
+Temporary QUIC/network failures trigger automatic reconnect attempts after 1, 2, 4, 8, 15, and then 30 seconds, but only after an automatic or explicit join attempt has started a session. Retries continue while the Minecraft world connection remains active and local voice is enabled. An expired or revoked invitation stops retries because the world integration must issue a fresh token. Leaving the Minecraft world clears the in-memory token and cancels reconnect.
 
 ## World directives
 
 The client mixin intercepts Minecraft's dedicated ClientboundSetActionBarTextPacket before vanilla renders it. Overlay-flagged system messages are accepted as a fallback. Player-authored chat messages are never accepted as voice directives:
 
-- @VOICE INVITE <token> — replace the local voice session and authenticate to the QUIC voice server.
-- @VOICE CLOSE — stop audio, clear local credentials, and close the client session.
+- `@VOICE INVITE <token>` — save/replace the pending invitation and immediately start QUIC JOIN if local voice is enabled; otherwise keep the invitation pending without connecting.
+- `/justvoice join` — open QUIC and authenticate using the pending invitation.
+- `/justvoice leave` — close QUIC while retaining the invitation in memory.
+- `@VOICE CLOSE` — stop audio, clear local credentials, and close the client session.
 
 A marker delivered outside the action bar is discarded and never executed.
 
