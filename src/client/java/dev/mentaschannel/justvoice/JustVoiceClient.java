@@ -6,6 +6,7 @@ import dev.mentaschannel.justvoice.client.assets.MicIconManager;
 import dev.mentaschannel.justvoice.client.gui.JustVoiceConfigScreen;
 import dev.mentaschannel.justvoice.client.gui.JustVoicePlayersScreen;
 import dev.mentaschannel.justvoice.client.render.SpeakerHudRenderer;
+import dev.mentaschannel.justvoice.client.render.PlayerSkinCache;
 import dev.mentaschannel.justvoice.client.render.VoiceOverheadRenderLayer;
 import dev.mentaschannel.justvoice.voice.VoiceClientConfig;
 import dev.mentaschannel.justvoice.voice.VoiceDirective;
@@ -117,6 +118,7 @@ public final class JustVoiceClient implements ClientModInitializer {
         // Minecraft render device. Initialize custom icons on the first client
         // tick instead of during Fabric's early mod-initialization phase.
         ClientTickEvents.START_CLIENT_TICK.register(client -> {
+            PlayerSkinCache.capture(client);
             if (!microphoneIconsInitialized) {
                 MicIconManager.reload(voiceSettings);
                 microphoneIconsInitialized = true;
@@ -152,6 +154,7 @@ public final class JustVoiceClient implements ClientModInitializer {
 
         ClientPlayConnectionEvents.DISCONNECT.register((handler, clientConnection) -> {
             resetPushToTalkToggle();
+            PlayerSkinCache.clear();
             if (sessionManager != null) {
                 sessionManager.closeSilently();
             }
@@ -392,6 +395,15 @@ public final class JustVoiceClient implements ClientModInitializer {
                     sessionManager.setEnabled(false);
                     return 1;
                 }))
+                .then(ClientCommandManager.literal("join").executes(context -> {
+                    sessionManager.join();
+                    return 1;
+                }))
+                .then(ClientCommandManager.literal("leave").executes(context -> {
+                    resetPushToTalkToggle();
+                    sessionManager.leave();
+                    return 1;
+                }))
                 .then(ClientCommandManager.literal("reconnect").executes(context -> {
                     sessionManager.reconnect();
                     return 1;
@@ -507,7 +519,10 @@ public final class JustVoiceClient implements ClientModInitializer {
         }
 
         switch (directive.type()) {
-            case INVITE -> manager.invite(directive.token());
+            case INVITE -> {
+                resetPushToTalkToggle();
+                manager.invite(directive.token());
+            }
             case CLOSE -> {
                 resetPushToTalkToggle();
                 manager.close();
