@@ -9,22 +9,22 @@ import dev.mentaschannel.justvoice.voice.VoiceSessionManager;
 import net.fabricmc.fabric.api.client.rendering.v1.LivingEntityFeatureRendererRegistrationCallback;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.model.PlayerModel;
+import net.minecraft.client.model.player.PlayerModel;
 import net.minecraft.client.renderer.SubmitNodeCollector;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.entity.RenderLayerParent;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.client.renderer.entity.player.AvatarRenderer;
 import net.minecraft.client.renderer.entity.state.AvatarRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 
 /** Renders the animated speaker icon above players who are currently speaking. */
 public final class VoiceOverheadRenderLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
-    private static final ResourceLocation SPEAKER_TEXTURE = ResourceLocation.fromNamespaceAndPath(
+    private static final Identifier SPEAKER_TEXTURE = Identifier.fromNamespaceAndPath(
             JustVoiceClient.MOD_ID,
             "textures/gui/sprites/speaker.png"
     );
@@ -83,7 +83,7 @@ public final class VoiceOverheadRenderLayer extends RenderLayer<AvatarRenderStat
 
         submitNodeCollector.submitCustomGeometry(
                 billboardPose,
-                RenderType.eyes(SPEAKER_TEXTURE),
+                RenderTypes.eyes(SPEAKER_TEXTURE),
                 (pose, vertices) -> submitIconQuad(vertices, pose, FULL_BRIGHT)
         );
     }
