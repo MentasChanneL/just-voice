@@ -67,7 +67,10 @@ public final class JustVoiceConfigScreen extends Screen {
         int left = center - buttonWidth / 2;
         contentLeft = left;
         contentWidth = buttonWidth;
-        compactLayout = height < 400 && width >= 480;
+        // Use the two-column settings layout whenever the screen is wide enough.
+        // GUI-scaled heights differ between Minecraft versions, so height alone
+        // must not force a wide 1.21.6 window back into the single-column layout.
+        compactLayout = width >= 480 && height >= 250;
         if (compactLayout) {
             initCompactLayout();
             return;
