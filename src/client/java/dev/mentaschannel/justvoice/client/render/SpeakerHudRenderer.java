@@ -10,8 +10,9 @@ import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.minecraft.client.AttackIndicatorStatus;
 import net.minecraft.client.gui.components.PlayerFaceExtractor;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.GuiPipeline;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.DeltaTracker;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.PlayerSkin;
 
@@ -41,9 +42,9 @@ public final class SpeakerHudRenderer {
         );
     }
 
-    private static void render(GuiGraphicsExtractor graphics) {
+    private static void render(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker) {
         Minecraft client = Minecraft.getInstance();
-        if (client.player == null || client.gui.hud.isHidden()) {
+        if (client.player == null) {
             return;
         }
 
@@ -190,7 +191,7 @@ public final class SpeakerHudRenderer {
         int tint = manager.isMicrophoneActive() ? 0xFFFFFFFF : 0x66FFFFFF;
 
         graphics.blit(
-                GuiPipeline.TEXTURED,
+                RenderPipelines.GUI_TEXTURED,
                 MicIconManager.texture(),
                 drawX,
                 drawY,

@@ -27,7 +27,7 @@ import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.GuiPipeline;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Tooltip;
@@ -79,19 +79,19 @@ public final class JustVoiceClient implements ClientModInitializer {
         );
         pushToTalk = KeyMappingHelper.registerKeyMapping(new KeyMapping(
                 "key.justvoice.push_to_talk",
-                InputConstants.Type.KEYBOARD,
+                InputConstants.Type.KEYSYM,
                 InputConstants.KEY_V,
                 category
         ));
         openSettings = KeyMappingHelper.registerKeyMapping(new KeyMapping(
                 "key.justvoice.open_settings",
-                InputConstants.Type.KEYBOARD,
+                InputConstants.Type.KEYSYM,
                 0,
                 category
         ));
         openPlayers = KeyMappingHelper.registerKeyMapping(new KeyMapping(
                 "key.justvoice.open_players",
-                InputConstants.Type.KEYBOARD,
+                InputConstants.Type.KEYSYM,
                 0,
                 category
         ));
@@ -290,10 +290,10 @@ public final class JustVoiceClient implements ClientModInitializer {
         }
 
         @Override
-        protected void extractContents(GuiGraphicsExtractor graphics) {
+        protected void extractContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
             String textureName = !active
                     ? "mic_button_disabled.png"
-                    : isHighlighted()
+                    : isHoveredOrFocused()
                             ? "mic_button_highlighted.png"
                             : "mic_button.png";
             Identifier texture = Identifier.fromNamespaceAndPath(
@@ -301,7 +301,7 @@ public final class JustVoiceClient implements ClientModInitializer {
                     "textures/gui/sprites/widget/" + textureName
             );
             graphics.blit(
-                    GuiPipeline.TEXTURED,
+                    RenderPipelines.GUI_TEXTURED,
                     texture,
                     getX(),
                     getY(),

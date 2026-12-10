@@ -97,7 +97,7 @@ public final class VoiceOverheadRenderLayer extends RenderLayer<AvatarRenderStat
                 state.y - cameraPosition.y + state.boundingBoxHeight + HEAD_OFFSET,
                 state.z - cameraPosition.z
         );
-        billboardPose.rotate(camera.rotation());
+        billboardPose.mulPose(camera.rotation());
 
         TextureAtlasSprite speakerSprite = client.getAtlasManager().get(SPEAKER_SPRITE);
         submitNodeCollector.submitCustomGeometry(
