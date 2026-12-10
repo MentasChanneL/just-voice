@@ -15,8 +15,10 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 
 /**
- * Owns the client's temporary voice session, room roster and PTT capture.
- * The latest invite token is memory-only and may be retained while voice is disabled.
+ * Owns the client's temporary voice invitation, room session, roster and PTT capture.
+ * Receiving an invitation immediately starts a room connection when local voice is
+ * enabled; otherwise the token remains pending for a later manual join. The token is
+ * memory-only.
  */
 public final class VoiceSessionManager {
     private static final Logger LOGGER = LoggerFactory.getLogger("justvoice");
@@ -79,41 +81,28 @@ public final class VoiceSessionManager {
     }
 
     /**
-     * Stores a received token even while voice is disabled. The token is never
-     * written to disk and a disabled client does not open a QUIC connection.
+     * Stores a received token and immediately joins when local voice is enabled.
+     * With local voice disabled, it only replaces the pending invitation.
      */
     public synchronized void invite(String token) {
-        JustVoiceChat.info("message.justvoice.got_invite");
+        // Replacing an invitation invalidates any connection attempt using the old token.
+        generation++;
+        closeResources();
         pendingToken = token;
+        pushToTalkDown = false;
+        microphoneUnavailable = false;
+        microphoneLevel = 0.0f;
         reconnectAttempts = 0;
         nextReconnectAtNanos = 0L;
         reconnectNoticeSent = false;
         hasConnectedBefore = false;
+
+        JustVoiceChat.info("message.justvoice.got_invite");
         if (!settings.isEnabled()) {
             JustVoiceChat.warn("message.justvoice.token_saved_disabled");
             return;
         }
-        if (!config.isConfigured()) {
-            LOGGER.warn("Cannot accept Just Voice invitation: voice-host is not configured.");
-            JustVoiceChat.error("message.justvoice.server_not_configured");
-            return;
-        }
-
-        VoiceCredentials credentials;
-        try {
-            credentials = new VoiceCredentials(
-                    config.voiceHost(),
-                    config.voicePort(),
-                    config.certificateFile(),
-                    token
-            );
-        } catch (IllegalArgumentException exception) {
-            pendingToken = null;
-            LOGGER.warn("Ignored invalid Just Voice invitation token.");
-            JustVoiceChat.error("message.justvoice.invalid_invitation");
-            return;
-        }
-        connectWithCredentials(credentials, false);
+        join();
     }
 
     private synchronized void connectWithCredentials(VoiceCredentials credentials, boolean reconnecting) {
@@ -596,15 +585,62 @@ public final class VoiceSessionManager {
             return;
         }
 
-        // An in-flight connection is allowed to complete while the local voice
-        // toggle is off. Avoid starting a duplicate JOIN for the same token.
-        if (current != null) return;
-
+        // Enabling local audio never joins a room. Joining is an explicit action.
         if (pendingToken == null) {
             JustVoiceChat.warn("message.justvoice.waiting_for_invitation");
+        } else {
+            JustVoiceChat.info("message.justvoice.invitation_ready");
+        }
+    }
+
+    /** Join the voice room using the invitation already received from the world. */
+    public synchronized void join() {
+        if (!settings.isEnabled()) {
+            JustVoiceChat.warn("message.justvoice.enable_before_join");
             return;
         }
-        connectPendingToken(hasConnectedBefore);
+        if (pendingToken == null) {
+            JustVoiceChat.error("message.justvoice.invitation_required");
+            return;
+        }
+        if (!config.isConfigured()) {
+            JustVoiceChat.error("message.justvoice.server_not_configured");
+            return;
+        }
+
+        QuicVoiceClient current = connection.get();
+        if (current != null) {
+            JustVoiceChat.info(current.isJoined()
+                    ? "message.justvoice.already_connected"
+                    : "message.justvoice.connecting");
+            return;
+        }
+
+        reconnectAttempts = 0;
+        nextReconnectAtNanos = 0L;
+        reconnectNoticeSent = false;
+        JustVoiceChat.info("message.justvoice.connecting");
+        connectPendingToken(false);
+    }
+
+    /**
+     * Leaves the current room but keeps the invitation in memory so the player
+     * can re-enter with /justvoice join. This is distinct from @VOICE CLOSE.
+     */
+    public synchronized void leave() {
+        boolean hadConnection = connection.get() != null;
+        resetReconnectState();
+        hasConnectedBefore = false;
+        generation++;
+        pushToTalkDown = false;
+        microphoneUnavailable = false;
+        microphoneLevel = 0.0f;
+        closeResources();
+        if (hadConnection) {
+            JustVoiceChat.info("message.justvoice.left_room");
+        } else {
+            JustVoiceChat.warn("message.justvoice.not_connected");
+        }
     }
 
     public synchronized void reconnect() {
