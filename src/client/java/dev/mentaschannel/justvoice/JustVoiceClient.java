@@ -172,63 +172,154 @@ public final class JustVoiceClient implements ClientModInitializer {
      */
     private void registerPauseMenuButton() {
         ScreenEvents.AFTER_INIT.register((client, screen, scaledWidth, scaledHeight) -> {
-            boolean pauseMenu = screen instanceof PauseScreen;
-            boolean titleMenu = screen instanceof TitleScreen;
-            if (!pauseMenu && !titleMenu) {
-                return;
+            if (screen instanceof TitleScreen) {
+                addTitleScreenButton(client, screen);
+            } else if (screen instanceof PauseScreen) {
+                addPauseScreenButton(client, screen);
             }
-
-            List<AbstractWidget> widgets = Screens.getWidgets(screen);
-            List<AbstractWidget> iconButtons = findPauseIconRow(widgets, 2);
-            int iconWidth = 20;
-            int iconHeight = 20;
-            int preferredX;
-            int preferredY;
-
-            if (!iconButtons.isEmpty()) {
-                iconButtons.sort(Comparator.comparingInt(AbstractWidget::getX));
-                AbstractWidget first = iconButtons.getFirst();
-                iconWidth = first.getWidth();
-                iconHeight = first.getHeight();
-                int gap = inferIconGap(iconButtons);
-                preferredX = iconButtons.getLast().getRight() + gap;
-                preferredY = iconButtons.stream()
-                        .mapToInt(AbstractWidget::getY)
-                        .min()
-                        .orElse(first.getY());
-            } else if (pauseMenu) {
-                // Some pause-screen layouts have no compact icon row. Keep a
-                // shortcut available in the lower-right free area instead.
-                preferredX = screen.width - iconWidth - 8;
-                preferredY = screen.height - iconHeight - 36;
-            } else {
-                LOGGER.warn("Could not find the utility icon row on {}; Just Voice shortcut was not added.",
-                        screen.getClass().getSimpleName());
-                return;
-            }
-
-            WidgetPosition position = findFreeWidgetPosition(
-                    screen,
-                    widgets,
-                    preferredX,
-                    preferredY,
-                    iconWidth,
-                    iconHeight
-            );
-            if (position == null) {
-                LOGGER.warn("Could not find a free position for the Just Voice shortcut on {}.",
-                        screen.getClass().getSimpleName());
-                return;
-            }
-
-            widgets.add(new PauseMicButton(
-                    position.x(),
-                    position.y(),
-                    iconWidth,
-                    iconHeight,
-                    () -> client.setScreen(new JustVoicePlayersScreen(screen, 0))
-            ));
         });
+    }
+
+    /**
+     * Adds the microphone shortcut to the left of the title screen's language icon.
+     * Minecraft 26.1 places the language and accessibility icons at opposite ends
+     * of the Options/Quit row, so they must not be treated as one contiguous cluster.
+     */
+    private static void addTitleScreenButton(
+            Minecraft client,
+            net.minecraft.client.gui.screens.Screen screen
+    ) {
+        List<AbstractWidget> widgets = Screens.getWidgets(screen);
+        List<AbstractWidget> iconRow = findPauseIconRow(widgets, 2);
+        if (iconRow.isEmpty()) {
+            LOGGER.warn("Could not find the title-screen language/accessibility icons; "
+                    + "Just Voice shortcut was not added.");
+            return;
+        }
+
+        iconRow.sort(Comparator.comparingInt(AbstractWidget::getX));
+        AbstractWidget first = iconRow.getFirst();
+        AbstractWidget last = iconRow.getLast();
+        int width = first.getWidth();
+        int height = first.getHeight();
+        int y = first.getY();
+
+        // In the 26.1 title screen, the language button is immediately left of
+        // Options. Put Just Voice one icon-width before Language.
+        int x = first.getX() - width - 4;
+        if (x < 4 || intersectsAny(widgets, x, y, width, height)) {
+            int rightX = last.getRight() + 4;
+            if (rightX + width <= screen.width - 4
+                    && !intersectsAny(widgets, rightX, y, width, height)) {
+                x = rightX;
+            } else {
+                WidgetPosition position = findFreeWidgetPosition(
+                        screen, widgets, first.getX() - width - 4, y, width, height
+                );
+                if (position == null) {
+                    LOGGER.warn("No free position beside the title-screen utility icons; "
+                            + "Just Voice shortcut was not added.");
+                    return;
+                }
+                x = position.x();
+                y = position.y();
+            }
+        }
+
+        widgets.add(new PauseMicButton(
+                x,
+                y,
+                width,
+                height,
+                () -> client.setScreen(new JustVoicePlayersScreen(screen, 0))
+        ));
+        LOGGER.info("Added Just Voice title-screen shortcut at ({}, {}).", x, y);
+    }
+
+    /**
+     * Places the settings shortcut beside the pause menu's feedback controls.
+     * This anchors it to known vanilla buttons instead of guessing a row from
+     * unrelated small widgets.
+     */
+    private static void addPauseScreenButton(
+            Minecraft client,
+            net.minecraft.client.gui.screens.Screen screen
+    ) {
+        List<AbstractWidget> widgets = Screens.getWidgets(screen);
+        Button feedbackButton = null;
+        Button reportButton = null;
+        String feedbackLabel = Component.translatable("menu.sendFeedback").getString();
+        String reportLabel = Component.translatable("menu.reportBugs").getString();
+
+        for (AbstractWidget widget : widgets) {
+            if (!(widget instanceof Button button)) {
+                continue;
+            }
+
+            String label = button.getMessage().getString();
+            if (feedbackLabel.equals(label)) {
+                feedbackButton = button;
+            } else if (reportLabel.equals(label)) {
+                reportButton = button;
+            }
+        }
+
+        int iconSize = 20;
+        if (feedbackButton != null && reportButton != null) {
+            int iconY = reportButton.getY() + (reportButton.getHeight() - iconSize) / 2;
+            int rightX = reportButton.getRight() + 4;
+            if (rightX + iconSize <= screen.width - 4
+                    && !intersectsAny(widgets, rightX, iconY, iconSize, iconSize)) {
+                addPauseSettingsIcon(client, screen, widgets, rightX, iconY, iconSize);
+                return;
+            }
+
+            int leftX = feedbackButton.getX() - iconSize - 4;
+            int feedbackY = feedbackButton.getY()
+                    + (feedbackButton.getHeight() - iconSize) / 2;
+            if (leftX >= 4
+                    && !intersectsAny(widgets, leftX, feedbackY, iconSize, iconSize)) {
+                addPauseSettingsIcon(client, screen, widgets, leftX, feedbackY, iconSize);
+                return;
+            }
+        }
+
+        // Fallback for pause-screen variants without the vanilla feedback row.
+        WidgetPosition position = findFreeWidgetPosition(
+                screen,
+                widgets,
+                screen.width - iconSize - 8,
+                screen.height - iconSize - 36,
+                iconSize,
+                iconSize
+        );
+        if (position == null) {
+            LOGGER.warn("Could not find a free position for the Just Voice settings shortcut "
+                    + "on {}.", screen.getClass().getSimpleName());
+            return;
+        }
+
+        addPauseSettingsIcon(
+                client, screen, widgets, position.x(), position.y(), iconSize
+        );
+    }
+
+    private static void addPauseSettingsIcon(
+            Minecraft client,
+            net.minecraft.client.gui.screens.Screen screen,
+            List<AbstractWidget> widgets,
+            int x,
+            int y,
+            int size
+    ) {
+        widgets.add(new PauseMicButton(
+                x,
+                y,
+                size,
+                size,
+                () -> client.setScreen(new JustVoiceConfigScreen(screen))
+        ));
+        LOGGER.info("Added Just Voice pause-settings shortcut at ({}, {}).", x, y);
     }
 
     private record WidgetPosition(int x, int y) {
@@ -238,43 +329,42 @@ public final class JustVoiceClient implements ClientModInitializer {
             List<AbstractWidget> widgets,
             int minimumButtons
     ) {
-        List<AbstractWidget> candidates = widgets.stream()
-                .filter(widget -> {
-                    int width = widget.getWidth();
-                    int height = widget.getHeight();
-                    return width >= 16 && width <= 28
-                            && height >= 16 && height <= 28
-                            && Math.abs(width - height) <= 3;
-                })
-                .toList();
-
-        List<List<AbstractWidget>> rows = new ArrayList<>();
-        for (AbstractWidget anchor : candidates) {
-            List<AbstractWidget> aligned = candidates.stream()
-                    .filter(widget -> Math.abs(widget.getY() - anchor.getY()) <= 2)
-                    .sorted(Comparator.comparingInt(AbstractWidget::getX))
-                    .toList();
-
-            int clusterStart = 0;
-            for (int index = 1; index <= aligned.size(); index++) {
-                boolean endOfCluster = index == aligned.size()
-                        || aligned.get(index).getX() - aligned.get(index - 1).getRight() > 16;
-                if (!endOfCluster) {
-                    continue;
-                }
-
-                List<AbstractWidget> cluster = new ArrayList<>(aligned.subList(clusterStart, index));
-                if (cluster.size() >= minimumButtons) {
-                    rows.add(cluster);
-                }
-                clusterStart = index;
+        Map<Integer, List<AbstractWidget>> rows = new HashMap<>();
+        for (AbstractWidget widget : widgets) {
+            int width = widget.getWidth();
+            int height = widget.getHeight();
+            if (width < 16 || width > 28
+                    || height < 16 || height > 28
+                    || Math.abs(width - height) > 3) {
+                continue;
             }
+            rows.computeIfAbsent(widget.getY(), ignored -> new ArrayList<>()).add(widget);
         }
 
-        return rows.stream()
+        return rows.values().stream()
                 .max(Comparator.comparingInt(List::size))
+                .filter(row -> row.size() >= minimumButtons)
                 .map(ArrayList::new)
                 .orElseGet(ArrayList::new);
+    }
+
+    private static boolean intersectsAny(
+            List<? extends AbstractWidget> widgets,
+            int x,
+            int y,
+            int width,
+            int height
+    ) {
+        for (AbstractWidget widget : widgets) {
+            boolean overlaps = x < widget.getRight()
+                    && x + width > widget.getX()
+                    && y < widget.getY() + widget.getHeight()
+                    && y + height > widget.getY();
+            if (overlaps) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static WidgetPosition findFreeWidgetPosition(
@@ -321,28 +411,6 @@ public final class JustVoiceClient implements ClientModInitializer {
             }
         }
         return null;
-    }
-
-    private static int inferIconGap(List<? extends AbstractWidget> iconButtons) {
-        if (iconButtons.size() < 2) {
-            return 4;
-        }
-
-        List<? extends AbstractWidget> ordered = iconButtons.stream()
-                .sorted(Comparator.comparingInt(AbstractWidget::getX))
-                .toList();
-        List<Integer> gaps = new ArrayList<>();
-        for (int index = 1; index < ordered.size(); index++) {
-            int gap = ordered.get(index).getX() - ordered.get(index - 1).getRight();
-            if (gap >= 0 && gap <= 16) {
-                gaps.add(gap);
-            }
-        }
-        if (gaps.isEmpty()) {
-            return 4;
-        }
-        gaps.sort(Integer::compareTo);
-        return gaps.get(gaps.size() / 2);
     }
 
     /** A square microphone button with a visible vanilla-like pixel frame. */
