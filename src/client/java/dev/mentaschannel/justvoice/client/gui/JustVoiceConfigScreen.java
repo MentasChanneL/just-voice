@@ -13,7 +13,7 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 
 import java.awt.EventQueue;
@@ -714,7 +714,7 @@ public final class JustVoiceConfigScreen extends Screen {
                 graphics.drawCenteredString(font, Component.literal("+"),
                         card.x() + ICON_CARD_SIZE / 2, card.y() + 7, 0xFFFFFFFF);
             } else {
-                ResourceLocation texture = MicIconManager.previewTexture(card.id());
+                Identifier texture = MicIconManager.previewTexture(card.id());
                 int sourceWidth = MicIconManager.previewWidth(card.id());
                 int sourceHeight = MicIconManager.previewHeight(card.id());
                 boolean customIcon = "custom".equals(card.id());
