@@ -47,6 +47,7 @@ public final class JustVoicePlayersScreen extends Screen {
     private final List<MuteControl> muteControls = new ArrayList<>();
     private int rowsPerPage = MAX_ROWS_PER_PAGE;
     private int pageCount;
+    private int pageIndicatorY;
 
     public JustVoicePlayersScreen(Screen parent, int page) {
         super(Component.translatable("screen.justvoice.players_title"));
@@ -69,6 +70,7 @@ public final class JustVoicePlayersScreen extends Screen {
         int left = (width - panelWidth) / 2;
         int top = 58;
         int controlsY = Math.min(height - 94, top + MAX_ROWS_PER_PAGE * ROW_HEIGHT + 6);
+        pageIndicatorY = controlsY + 24;
         int maxRowsThatFit = Math.max(1, (controlsY - top - 6) / ROW_HEIGHT);
         rowsPerPage = Math.min(MAX_ROWS_PER_PAGE, maxRowsThatFit);
         pageCount = Math.max(1, (players.size() + rowsPerPage - 1) / rowsPerPage);
@@ -258,7 +260,7 @@ public final class JustVoicePlayersScreen extends Screen {
                 font,
                 Component.translatable("screen.justvoice.page", Math.min(page, pageCount - 1) + 1, pageCount),
                 width / 2,
-                controlsY + 24,
+                pageIndicatorY,
                 0xFFAAAAAA
         );
     }
