@@ -34,7 +34,7 @@ import net.minecraft.client.gui.screens.PauseScreen;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -77,7 +77,7 @@ public final class JustVoiceClient implements ClientModInitializer {
         registerPauseMenuButton();
 
         KeyMapping.Category category = KeyMapping.Category.register(
-                ResourceLocation.fromNamespaceAndPath(MOD_ID, "voice")
+                Identifier.fromNamespaceAndPath(MOD_ID, "voice")
         );
         pushToTalk = KeyBindingHelper.registerKeyBinding(new KeyMapping(
                 "key.justvoice.push_to_talk",
@@ -369,7 +369,7 @@ public final class JustVoiceClient implements ClientModInitializer {
                     : isHoveredOrFocused()
                             ? "mic_button_highlighted.png"
                             : "mic_button.png";
-            ResourceLocation texture = ResourceLocation.fromNamespaceAndPath(
+            Identifier texture = Identifier.fromNamespaceAndPath(
                     MOD_ID,
                     "textures/gui/sprites/widget/" + textureName
             );
