@@ -72,4 +72,4 @@ Integer fields use network byte order. The server relays Opus payloads unchanged
 
 ## Build and verification
 
-The client targets Minecraft Java Edition 1.21.10, Fabric Loader 0.17.2, Fabric API 0.138.4+1.21.10, and Java 21. The build uses Fabric Loom 1.11.8 with Gradle 8.14.3. CI runs gradle --no-daemon build on pushes and pull requests. A live audio check requires a matching Just Voice Server using protocol v2.
+The client targets Minecraft Java Edition 1.21.11, Fabric Loader 0.18.1, Fabric API 0.141.7+1.21.11, and Java 21. The build uses Fabric Loom 1.14.10 with Gradle 9.2.1. CI runs gradle --no-daemon build on pushes and pull requests. A live audio check requires a matching Just Voice Server using protocol v2.
