@@ -15,7 +15,7 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.PlayerSkin;
 
 import java.util.ArrayList;
@@ -27,11 +27,11 @@ import java.util.Map;
 public final class JustVoicePlayersScreen extends Screen {
     private static final int MAX_ROWS_PER_PAGE = 5;
     private static final int ROW_HEIGHT = 34;
-    private static final ResourceLocation HAS_MUTE = ResourceLocation.fromNamespaceAndPath(
+    private static final Identifier HAS_MUTE = Identifier.fromNamespaceAndPath(
             JustVoiceClient.MOD_ID,
             "textures/gui/sprites/has_mute.png"
     );
-    private static final ResourceLocation CAN_TALK = ResourceLocation.fromNamespaceAndPath(
+    private static final Identifier CAN_TALK = Identifier.fromNamespaceAndPath(
             JustVoiceClient.MOD_ID,
             "textures/gui/sprites/can_talk.png"
     );
@@ -241,7 +241,7 @@ public final class JustVoicePlayersScreen extends Screen {
         }
 
         for (MuteControl control : muteControls) {
-            ResourceLocation icon = settings.isPlayerMuted(control.playerName()) ? HAS_MUTE : CAN_TALK;
+            Identifier icon = settings.isPlayerMuted(control.playerName()) ? HAS_MUTE : CAN_TALK;
             graphics.blit(
                     RenderPipelines.GUI_TEXTURED,
                     icon,
