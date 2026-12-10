@@ -227,7 +227,7 @@ public final class JustVoicePlayersScreen extends Screen {
             int y = top + row * ROW_HEIGHT;
             int color = profile.argbColor();
             graphics.fill(left, y, left + panelWidth, y + ROW_HEIGHT - 2, 0xA810141D);
-            graphics.renderOutline(left, y, panelWidth, ROW_HEIGHT - 2, color);
+            GuiDrawUtils.drawOutline(graphics, left, y, panelWidth, ROW_HEIGHT - 2, color);
             PlayerFaceRenderer.draw(
                     graphics,
                     resolvePlayerSkin(profile.name()),

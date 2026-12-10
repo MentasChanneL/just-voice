@@ -76,7 +76,9 @@ public final class JustVoiceClient implements ClientModInitializer {
         VoiceOverheadRenderLayer.register();
         registerPauseMenuButton();
 
-        String category = "key.category.justvoice.voice";
+        KeyMapping.Category category = KeyMapping.Category.register(
+                ResourceLocation.fromNamespaceAndPath(MOD_ID, "voice")
+        );
         pushToTalk = KeyBindingHelper.registerKeyBinding(new KeyMapping(
                 "key.justvoice.push_to_talk",
                 InputConstants.Type.KEYSYM,

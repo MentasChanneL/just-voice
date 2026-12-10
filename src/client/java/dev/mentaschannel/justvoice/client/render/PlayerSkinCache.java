@@ -47,7 +47,7 @@ public final class PlayerSkinCache {
         var connection = client.getConnection();
         if (connection != null) {
             PlayerInfo playerInfo = connection.getOnlinePlayers().stream()
-                    .filter(info -> info.getProfile().getName().equalsIgnoreCase(playerName))
+                    .filter(info -> info.getProfile().name().equalsIgnoreCase(playerName))
                     .findFirst()
                     .orElse(null);
             if (playerInfo != null) {
@@ -68,7 +68,7 @@ public final class PlayerSkinCache {
             return;
         }
 
-        String key = normalize(playerInfo.getProfile().getName());
+        String key = normalize(playerInfo.getProfile().name());
         if (key.isEmpty()) {
             return;
         }

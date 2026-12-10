@@ -10,7 +10,7 @@ import net.fabricmc.fabric.api.client.rendering.v1.LivingEntityFeatureRendererRe
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.PlayerModel;
-import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.RenderLayerParent;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
@@ -47,9 +47,9 @@ public final class VoiceOverheadRenderLayer extends RenderLayer<AvatarRenderStat
     }
 
     @Override
-    public void render(
+    public void submit(
             PoseStack poseStack,
-            MultiBufferSource bufferSource,
+            SubmitNodeCollector submitNodeCollector,
             int packedLight,
             AvatarRenderState state,
             float yRot,
@@ -67,7 +67,7 @@ public final class VoiceOverheadRenderLayer extends RenderLayer<AvatarRenderStat
 
         VoiceSessionManager manager = JustVoiceClient.getActiveSessionManager();
         if (manager == null
-                || manager.getActiveSpeakerColor(player.getGameProfile().getName()) == null) {
+                || manager.getActiveSpeakerColor(player.getGameProfile().name()) == null) {
             return;
         }
 
@@ -81,8 +81,11 @@ public final class VoiceOverheadRenderLayer extends RenderLayer<AvatarRenderStat
         );
         billboardPose.mulPose(camera.rotation());
 
-        VertexConsumer vertices = bufferSource.getBuffer(RenderType.eyes(SPEAKER_TEXTURE));
-        submitIconQuad(vertices, billboardPose.last(), FULL_BRIGHT);
+        submitNodeCollector.submitCustomGeometry(
+                billboardPose,
+                RenderType.eyes(SPEAKER_TEXTURE),
+                (pose, vertices) -> submitIconQuad(vertices, pose, FULL_BRIGHT)
+        );
     }
 
     /**

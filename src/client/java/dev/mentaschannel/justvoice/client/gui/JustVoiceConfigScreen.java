@@ -708,7 +708,7 @@ public final class JustVoiceConfigScreen extends Screen {
 
             graphics.fill(card.x(), card.y(), card.x() + ICON_CARD_SIZE,
                     card.y() + ICON_CARD_SIZE, background);
-            graphics.renderOutline(card.x(), card.y(), ICON_CARD_SIZE, ICON_CARD_SIZE, border);
+            GuiDrawUtils.drawOutline(graphics, card.x(), card.y(), ICON_CARD_SIZE, ICON_CARD_SIZE, border);
 
             if ("custom".equals(card.id()) && !MicIconManager.hasCustomIcon()) {
                 graphics.drawCenteredString(font, Component.literal("+"),

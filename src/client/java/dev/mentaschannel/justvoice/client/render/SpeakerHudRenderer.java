@@ -1,6 +1,7 @@
 package dev.mentaschannel.justvoice.client.render;
 
 import dev.mentaschannel.justvoice.client.assets.MicIconManager;
+import dev.mentaschannel.justvoice.client.gui.GuiDrawUtils;
 import dev.mentaschannel.justvoice.JustVoiceClient;
 import dev.mentaschannel.justvoice.voice.VoiceSessionManager;
 
@@ -94,7 +95,8 @@ public final class SpeakerHudRenderer {
                     bottom,
                     withOpacity(background, opacity)
             );
-            graphics.renderOutline(
+            GuiDrawUtils.drawOutline(
+                    graphics,
                     x,
                     y,
                     panelWidth,
