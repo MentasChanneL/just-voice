@@ -14,7 +14,7 @@
   "message.justvoice.microphone_unavailable": "Could not start the microphone.",
   "message.justvoice.peer_joined": "%s joined the voice room.",
   "message.justvoice.peer_left": "%s left the voice room.",
-  "message.justvoice.token_saved_disabled": "Just Voice is disabled. Invitation saved; use /justvoice on to connect.",
+  "message.justvoice.token_saved_disabled": "Voice is disabled. Invitation saved; use /justvoice on, then /justvoice join.",
   "message.justvoice.voice_disabled": "Voice chat disabled.",
   "message.justvoice.voice_enabled": "Voice chat enabled.",
   "message.justvoice.waiting_for_invitation": "Waiting for a voice invitation.",
@@ -88,5 +88,11 @@
   "screen.justvoice.group_levels": "Icon & levels",
   "screen.justvoice.device_button_tooltip": "Click to choose an audio device.",
   "screen.justvoice.pause_button": "Voice chat",
-  "screen.justvoice.open_settings": "Voice chat settings"
+  "screen.justvoice.open_settings": "Voice chat settings",
+  "message.justvoice.invitation_ready": "Invitation saved. Use /justvoice join to enter the voice room.",
+  "message.justvoice.invitation_required": "No invitation is available. Wait for an invitation from the world.",
+  "message.justvoice.enable_before_join": "Enable voice with /justvoice on first.",
+  "message.justvoice.already_connected": "You are already connected to a voice room.",
+  "message.justvoice.left_room": "You left the voice room. Your invitation is saved; use /justvoice join to re-enter.",
+  "message.justvoice.not_connected": "You are not connected to a voice room."
 }
