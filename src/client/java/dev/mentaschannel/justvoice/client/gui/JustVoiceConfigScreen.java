@@ -61,7 +61,7 @@ public final class JustVoiceConfigScreen extends Screen {
         int left = center - buttonWidth / 2;
         contentLeft = left;
         contentWidth = buttonWidth;
-        compactLayout = height < 400 && width >= 480;
+        compactLayout = width >= 560 && height >= 320;
         if (compactLayout) {
             initCompactLayout();
             return;
