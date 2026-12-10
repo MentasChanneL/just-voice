@@ -25,7 +25,7 @@ import java.util.Map;
 
 /** Per-player volume and mute controls. Preferences are persisted by case-insensitive nickname. */
 public final class JustVoicePlayersScreen extends Screen {
-    private static final int ROWS_PER_PAGE = 5;
+    private static final int MAX_ROWS_PER_PAGE = 5;
     private static final int ROW_HEIGHT = 34;
     private static final ResourceLocation HAS_MUTE = ResourceLocation.fromNamespaceAndPath(
             JustVoiceClient.MOD_ID,
@@ -45,6 +45,7 @@ public final class JustVoicePlayersScreen extends Screen {
     private final int page;
     private List<VoicePeerProfile> players = List.of();
     private final List<MuteControl> muteControls = new ArrayList<>();
+    private int rowsPerPage = MAX_ROWS_PER_PAGE;
     private int pageCount;
 
     public JustVoicePlayersScreen(Screen parent, int page) {
@@ -64,14 +65,16 @@ public final class JustVoicePlayersScreen extends Screen {
         } else {
             players = List.of();
         }
-        pageCount = Math.max(1, (players.size() + ROWS_PER_PAGE - 1) / ROWS_PER_PAGE);
-        int safePage = Math.min(page, pageCount - 1);
-
         int panelWidth = Math.min(400, width - 24);
         int left = (width - panelWidth) / 2;
         int top = 58;
-        int first = safePage * ROWS_PER_PAGE;
-        int last = Math.min(players.size(), first + ROWS_PER_PAGE);
+        int controlsY = Math.min(height - 76, top + MAX_ROWS_PER_PAGE * ROW_HEIGHT + 6);
+        int maxRowsThatFit = Math.max(1, (controlsY - top - 6) / ROW_HEIGHT);
+        rowsPerPage = Math.min(MAX_ROWS_PER_PAGE, maxRowsThatFit);
+        pageCount = Math.max(1, (players.size() + rowsPerPage - 1) / rowsPerPage);
+        int safePage = Math.min(page, pageCount - 1);
+        int first = safePage * rowsPerPage;
+        int last = Math.min(players.size(), first + rowsPerPage);
 
         for (int index = first; index < last; index++) {
             VoicePeerProfile profile = players.get(index);
@@ -128,7 +131,6 @@ public final class JustVoicePlayersScreen extends Screen {
             muteControls.add(new MuteControl(playerName, muteX, y + 7));
         }
 
-        int controlsY = top + ROWS_PER_PAGE * ROW_HEIGHT + 6;
         if (safePage > 0) {
             addRenderableWidget(Button.builder(Component.translatable("screen.justvoice.previous"), button ->
                             Minecraft.getInstance().setScreen(new JustVoicePlayersScreen(parent, safePage - 1)))
@@ -196,8 +198,8 @@ public final class JustVoicePlayersScreen extends Screen {
         int panelWidth = Math.min(400, width - 24);
         int left = (width - panelWidth) / 2;
         int top = 58;
-        int first = Math.min(page, Math.max(0, pageCount - 1)) * ROWS_PER_PAGE;
-        int last = Math.min(players.size(), first + ROWS_PER_PAGE);
+        int first = Math.min(page, Math.max(0, pageCount - 1)) * rowsPerPage;
+        int last = Math.min(players.size(), first + rowsPerPage);
 
         if (players.isEmpty()) {
             graphics.drawCenteredString(
@@ -256,7 +258,7 @@ public final class JustVoicePlayersScreen extends Screen {
                 font,
                 Component.translatable("screen.justvoice.page", Math.min(page, pageCount - 1) + 1, pageCount),
                 width / 2,
-                top + ROWS_PER_PAGE * ROW_HEIGHT + 31,
+                height - 45,
                 0xFFAAAAAA
         );
     }
