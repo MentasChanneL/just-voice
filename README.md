@@ -8,7 +8,7 @@
 
 ## Совместимость
 
-Сборка `main` предназначена для **Minecraft Java Edition 26.4** и требует **Java 25**, **Fabric Loader 0.20.1 или новее** и **Fabric API 0.169.3+26.4**. Интеграция с Mod Menu 22.0.0-rc.1 необязательна.
+Сборка `port/mc-26.2-fabric` предназначена для **Minecraft Java Edition 26.2** и требует **Java 25**, **Fabric Loader 0.19.3 или новее** и **Fabric API 0.156.0+26.2**. Интеграция с Mod Menu 20.0.4 необязательна.
 
 ## Для работы нужен Fabric API
 
