@@ -33,16 +33,9 @@ public final class JustVoiceChat {
 
     private static void send(Component message) {
         Minecraft client = Minecraft.getInstance();
-        client.execute(() -> {
-            if (client.player != null) {
-                client.player.displayClientMessage(
-                        Component.empty().append(message).setStyle(Style.EMPTY.withHoverEvent(
-                                new HoverEvent.ShowText(icon().append(text(" ")).append(lang("message.justvoice.is_justvoice_message")))
-                        )),
-                        false
-                );
-            }
-        });
+        client.execute(() -> client.gui.getChat().addClientSystemMessage(
+                Component.empty().append(message).setStyle(Style.EMPTY.withHoverEvent(new HoverEvent.ShowText(icon().append(text(" ")).append(lang("message.justvoice.is_justvoice_message")))))
+        ));
     }
 
     private static Component formatMessage(String icon, int color1, int color2, String lang, Object ... args) {
