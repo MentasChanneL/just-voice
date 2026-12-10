@@ -16,6 +16,11 @@ repositories {
 }
 
 loom {
+    mixin {
+        useLegacyMixinAp = true
+        defaultRefmapName = "justvoice.refmap.json"
+    }
+
     splitEnvironmentSourceSets()
 
     mods {
