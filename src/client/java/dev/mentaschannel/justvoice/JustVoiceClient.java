@@ -128,7 +128,7 @@ public final class JustVoiceClient implements ClientModInitializer {
         });
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
-            if (client.gui.screen() == null) {
+            if (client.screen == null) {
                 while (openSettings.consumeClick()) {
                     openSettingsScreen();
                 }
@@ -139,14 +139,14 @@ public final class JustVoiceClient implements ClientModInitializer {
 
             if (voiceSettings.isTogglePushToTalk()) {
                 while (pushToTalk.consumeClick()) {
-                    if (client.gui.screen() == null) {
+                    if (client.screen == null) {
                         togglePushToTalkDown = !togglePushToTalkDown;
                     }
                 }
                 sessionManager.setPushToTalk(togglePushToTalkDown);
             } else {
                 togglePushToTalkDown = false;
-                sessionManager.setPushToTalk(client.gui.screen() == null && pushToTalk.isDown());
+                sessionManager.setPushToTalk(client.screen == null && pushToTalk.isDown());
                 while (pushToTalk.consumeClick()) {
                     // Drain queued click events; hold mode reads the physical key state above.
                 }
@@ -224,7 +224,7 @@ public final class JustVoiceClient implements ClientModInitializer {
                     iconY,
                     iconWidth,
                     iconHeight,
-                    () -> client.gui.setScreen(new JustVoicePlayersScreen(screen, 0))
+                    () -> client.setScreen(new JustVoicePlayersScreen(screen, 0))
             );
             widgets.add(voiceButton);
         });
@@ -363,7 +363,7 @@ public final class JustVoiceClient implements ClientModInitializer {
         Minecraft client = Minecraft.getInstance();
         client.execute(() -> {
             try {
-                client.gui.setScreen(new JustVoiceConfigScreen(client.gui.screen()));
+                client.setScreen(new JustVoiceConfigScreen(client.screen));
                 JustVoiceChat.info("command.justvoice.settings_opened");
             } catch (RuntimeException exception) {
                 LOGGER.error("Could not open Just Voice settings screen.", exception);
@@ -376,7 +376,7 @@ public final class JustVoiceClient implements ClientModInitializer {
         Minecraft client = Minecraft.getInstance();
         client.execute(() -> {
             try {
-                client.gui.setScreen(new JustVoicePlayersScreen(client.gui.screen(), 0));
+                client.setScreen(new JustVoicePlayersScreen(client.screen, 0));
                 JustVoiceChat.info("command.justvoice.manage_opened");
             } catch (RuntimeException exception) {
                 LOGGER.error("Could not open Just Voice participant screen.", exception);

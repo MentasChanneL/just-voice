@@ -75,7 +75,7 @@ public final class JustVoiceIconPathScreen extends Screen {
             }
 
             Path selected = Path.of(resolved).toAbsolutePath().normalize();
-            Minecraft.getInstance().gui.setScreen(parent);
+            Minecraft.getInstance().setScreen(parent);
             importAction.accept(selected);
         } catch (RuntimeException exception) {
             JustVoiceChat.error("screen.justvoice.icon_import_failed");
@@ -97,6 +97,6 @@ public final class JustVoiceIconPathScreen extends Screen {
 
     @Override
     public void onClose() {
-        Minecraft.getInstance().gui.setScreen(parent);
+        Minecraft.getInstance().setScreen(parent);
     }
 }

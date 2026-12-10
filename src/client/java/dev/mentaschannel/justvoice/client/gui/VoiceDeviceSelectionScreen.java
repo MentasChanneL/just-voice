@@ -77,7 +77,7 @@ public final class VoiceDeviceSelectionScreen extends Screen {
         int controlsY = Math.min(height - 54, top + ROWS_PER_PAGE * ROW_HEIGHT + 8);
         if (page > 0) {
             addRenderableWidget(Button.builder(Component.translatable("screen.justvoice.previous"), button ->
-                            Minecraft.getInstance().gui.setScreen(
+                            Minecraft.getInstance().setScreen(
                                     new VoiceDeviceSelectionScreen(parent, type, page - 1)
                             ))
                     .bounds(left, controlsY, 90, 20)
@@ -85,7 +85,7 @@ public final class VoiceDeviceSelectionScreen extends Screen {
         }
         if (page + 1 < pageCount) {
             addRenderableWidget(Button.builder(Component.translatable("screen.justvoice.next"), button ->
-                            Minecraft.getInstance().gui.setScreen(
+                            Minecraft.getInstance().setScreen(
                                     new VoiceDeviceSelectionScreen(parent, type, page + 1)
                             ))
                     .bounds(left + buttonWidth - 90, controlsY, 90, 20)
@@ -115,7 +115,7 @@ public final class VoiceDeviceSelectionScreen extends Screen {
                 session.restartPlayback();
             }
         }
-        Minecraft.getInstance().gui.setScreen(parent);
+        Minecraft.getInstance().setScreen(parent);
     }
 
     @Override
@@ -152,6 +152,6 @@ public final class VoiceDeviceSelectionScreen extends Screen {
 
     @Override
     public void onClose() {
-        Minecraft.getInstance().gui.setScreen(parent);
+        Minecraft.getInstance().setScreen(parent);
     }
 }

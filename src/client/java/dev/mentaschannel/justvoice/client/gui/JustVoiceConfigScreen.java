@@ -99,7 +99,7 @@ public final class JustVoiceConfigScreen extends Screen {
         y += 26;
 
         addRenderableWidget(Button.builder(inputDeviceLabel(), button ->
-                        Minecraft.getInstance().gui.setScreen(new VoiceDeviceSelectionScreen(
+                        Minecraft.getInstance().setScreen(new VoiceDeviceSelectionScreen(
                                 this,
                                 VoiceDeviceSelectionScreen.DeviceType.INPUT
                         )))
@@ -107,7 +107,7 @@ public final class JustVoiceConfigScreen extends Screen {
         y += 26;
 
         addRenderableWidget(Button.builder(outputDeviceLabel(), button ->
-                        Minecraft.getInstance().gui.setScreen(new VoiceDeviceSelectionScreen(
+                        Minecraft.getInstance().setScreen(new VoiceDeviceSelectionScreen(
                                 this,
                                 VoiceDeviceSelectionScreen.DeviceType.OUTPUT
                         )))
@@ -216,7 +216,7 @@ public final class JustVoiceConfigScreen extends Screen {
 
         addRenderableWidget(Button.builder(
                         Component.translatable("screen.justvoice.manage_players"),
-                        button -> Minecraft.getInstance().gui.setScreen(new JustVoicePlayersScreen(this, 0))
+                        button -> Minecraft.getInstance().setScreen(new JustVoicePlayersScreen(this, 0))
                 )
                 .bounds(left, y, buttonWidth, 22).build());
         y += 30;
@@ -269,7 +269,7 @@ public final class JustVoiceConfigScreen extends Screen {
         y += 26;
 
         addRenderableWidget(Button.builder(inputDeviceLabel(), button ->
-                        Minecraft.getInstance().gui.setScreen(new VoiceDeviceSelectionScreen(
+                        Minecraft.getInstance().setScreen(new VoiceDeviceSelectionScreen(
                                 this,
                                 VoiceDeviceSelectionScreen.DeviceType.INPUT
                         )))
@@ -279,7 +279,7 @@ public final class JustVoiceConfigScreen extends Screen {
         y += 26;
 
         addRenderableWidget(Button.builder(outputDeviceLabel(), button ->
-                        Minecraft.getInstance().gui.setScreen(new VoiceDeviceSelectionScreen(
+                        Minecraft.getInstance().setScreen(new VoiceDeviceSelectionScreen(
                                 this,
                                 VoiceDeviceSelectionScreen.DeviceType.OUTPUT
                         )))
@@ -387,7 +387,7 @@ public final class JustVoiceConfigScreen extends Screen {
 
         addRenderableWidget(Button.builder(
                         Component.translatable("screen.justvoice.manage_players"),
-                        button -> Minecraft.getInstance().gui.setScreen(new JustVoicePlayersScreen(this, 0))
+                        button -> Minecraft.getInstance().setScreen(new JustVoicePlayersScreen(this, 0))
                 )
                 .bounds(secondaryLeft, sliderY + 58, secondaryWidth, 22).build());
 
@@ -437,7 +437,7 @@ public final class JustVoiceConfigScreen extends Screen {
                 System.getLogger("justvoice").log(System.Logger.Level.WARNING,
                         "Linux file picker unavailable: " + exception.getMessage()
                                 + ". Falling back to manual PNG path entry.");
-                client.execute(() -> client.gui.setScreen(
+                client.execute(() -> client.setScreen(
                         new JustVoiceIconPathScreen(this, this::importCustomIcon)
                 ));
             }
@@ -759,6 +759,6 @@ public final class JustVoiceConfigScreen extends Screen {
         if (session != null && session.isMicrophoneTestActive()) {
             session.stopMicrophoneTest();
         }
-        Minecraft.getInstance().gui.setScreen(parent);
+        Minecraft.getInstance().setScreen(parent);
     }
 }
