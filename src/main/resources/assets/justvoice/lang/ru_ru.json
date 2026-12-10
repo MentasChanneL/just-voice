@@ -14,7 +14,7 @@
   "message.justvoice.microphone_unavailable": "Не удалось запустить микрофон.",
   "message.justvoice.peer_joined": "%s присоединился к голосовому чату.",
   "message.justvoice.peer_left": "%s отключился от голосового чата.",
-  "message.justvoice.token_saved_disabled": "Just Voice выключен. Используй /justvoice on для подключения.",
+  "message.justvoice.token_saved_disabled": "Голос выключен. Приглашение сохранено; включи голос через /justvoice on, затем войди командой /justvoice join.",
   "message.justvoice.voice_disabled": "Голосовой чат выключен.",
   "message.justvoice.voice_enabled": "Голосовой чат включён.",
   "message.justvoice.waiting_for_invitation": "Ожидание приглашения в голосовой чат.",
@@ -88,5 +88,11 @@
   "screen.justvoice.group_levels": "Иконка и уровни",
   "screen.justvoice.device_button_tooltip": "Нажми, чтобы выбрать аудиоустройство.",
   "screen.justvoice.pause_button": "Голосовой чат",
-  "screen.justvoice.open_settings": "Настройки голосового чата"
+  "screen.justvoice.open_settings": "Настройки голосового чата",
+  "message.justvoice.invitation_ready": "Приглашение сохранено. Для входа в голосовую комнату используй /justvoice join.",
+  "message.justvoice.invitation_required": "Нет приглашения. Сначала дождись приглашения от мира.",
+  "message.justvoice.enable_before_join": "Сначала включи голос через /justvoice on.",
+  "message.justvoice.already_connected": "Ты уже подключён к голосовой комнате.",
+  "message.justvoice.left_room": "Ты вышел из голосовой комнаты. Приглашение сохранено; для повторного входа используй /justvoice join.",
+  "message.justvoice.not_connected": "Ты не подключён к голосовой комнате."
 }
