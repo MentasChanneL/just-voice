@@ -266,7 +266,7 @@ public final class JustVoiceClient implements ClientModInitializer {
         }
 
         buttons.add(Button.builder(
-                        Component.translatable("screen.justvoice.pause_button"),
+                        Component.translatable("screen.justvoice.pause_settings_button"),
                         button -> client.setScreen(new JustVoiceConfigScreen(screen))
                 )
                 .bounds(x, y, buttonWidth, buttonHeight)
