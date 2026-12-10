@@ -6,8 +6,7 @@ import dev.mentaschannel.justvoice.JustVoiceClient;
 import dev.mentaschannel.justvoice.voice.VoiceSettings;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.texture.ExternalTextureProvider;
-import net.minecraft.client.renderer.texture.TextureResources;
+import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.resources.Identifier;
 
 import java.io.IOException;
@@ -58,23 +57,27 @@ public final class MicIconManager {
 
         try {
             byte[] bytes = readCustomIcon(file);
-            try (NativeImage image = NativeImage.read(bytes)) {
+            NativeImage image = NativeImage.read(bytes);
+            boolean transferredToTextureManager = false;
+            try {
                 int width = image.getWidth();
                 int height = image.getHeight();
                 if (!validDimensions(width, height)) {
                     throw new IOException("Custom microphone icon dimensions must be between 1 and 512 pixels.");
                 }
 
-                Minecraft.getInstance().getTextureManager().registerProvider(
+                Minecraft.getInstance().getTextureManager().register(
                         CUSTOM_TEXTURE,
-                        new ExternalTextureProvider(TextureResources.from2dImage(
-                                () -> "Just Voice custom microphone icon",
-                                image
-                        ))
+                        new DynamicTexture(() -> "Just Voice custom microphone icon", image)
                 );
+                transferredToTextureManager = true;
                 customWidth = width;
                 customHeight = height;
                 customAvailable = true;
+            } finally {
+                if (!transferredToTextureManager) {
+                    image.close();
+                }
             }
         } catch (IOException | RuntimeException exception) {
             customAvailable = false;

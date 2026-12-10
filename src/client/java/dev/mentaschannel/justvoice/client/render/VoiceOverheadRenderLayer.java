@@ -19,7 +19,7 @@ import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.resources.model.sprite.SpriteId;
 import net.minecraft.resources.Identifier;
-import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 
@@ -44,7 +44,7 @@ public final class VoiceOverheadRenderLayer extends RenderLayer<AvatarRenderStat
     public static void register() {
         LivingEntityRenderLayerRegistrationCallback.EVENT.register(
                 (entityType, entityRenderer, registrationHelper, context) -> {
-                    if (entityType == EntityTypes.PLAYER
+                    if (entityType == EntityType.PLAYER
                             && entityRenderer instanceof AvatarRenderer<?> avatarRenderer) {
                         registrationHelper.register(new VoiceOverheadRenderLayer(avatarRenderer));
                     }
@@ -88,7 +88,7 @@ public final class VoiceOverheadRenderLayer extends RenderLayer<AvatarRenderStat
         // RenderLayer receives a pose already rotated/scaled for the player
         // model. Build a fresh camera-relative pose so the icon cannot inherit
         // the model's upside-down Y axis, body yaw, swim pose or rotations.
-        var camera = client.gameRenderer.mainCamera();
+        var camera = client.gameRenderer.getMainCamera();
         Vec3 cameraPosition = camera.position();
 
         PoseStack billboardPose = new PoseStack();
@@ -97,7 +97,7 @@ public final class VoiceOverheadRenderLayer extends RenderLayer<AvatarRenderStat
                 state.y - cameraPosition.y + state.boundingBoxHeight + HEAD_OFFSET,
                 state.z - cameraPosition.z
         );
-        billboardPose.rotate(camera.rotation());
+        billboardPose.mulPose(camera.rotation());
 
         TextureAtlasSprite speakerSprite = client.getAtlasManager().get(SPEAKER_SPRITE);
         submitNodeCollector.submitCustomGeometry(
