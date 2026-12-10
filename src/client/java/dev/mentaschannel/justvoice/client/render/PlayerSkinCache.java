@@ -46,7 +46,10 @@ public final class PlayerSkinCache {
 
         var connection = client.getConnection();
         if (connection != null) {
-            PlayerInfo playerInfo = connection.getPlayerInfo(playerName);
+            PlayerInfo playerInfo = connection.getOnlinePlayers().stream()
+                    .filter(info -> info.getProfile().getName().equalsIgnoreCase(playerName))
+                    .findFirst()
+                    .orElse(null);
             if (playerInfo != null) {
                 cache(playerInfo);
             }
