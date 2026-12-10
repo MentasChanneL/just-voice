@@ -221,61 +221,70 @@ public final class JustVoiceClient implements ClientModInitializer {
     }
 
     /**
-     * Adds the same compact microphone shortcut used on the title screen.
-     * Since 1.21.6 has no matching utility-icon row on its pause screen, place
-     * the 20x20 icon beside the first wide menu button without covering controls.
+     * Places the compact microphone shortcut beside the pause menu's feedback
+     * buttons, without relying on unrelated widgets or guessed menu positions.
      */
     private static void addPauseScreenButton(Minecraft client, net.minecraft.client.gui.screens.Screen screen) {
         List<AbstractWidget> buttons = Screens.getButtons(screen);
-        int iconSize = 20;
-        int menuButtonWidth = Math.min(200, screen.width - 24);
-        if (menuButtonWidth < 120) {
-            LOGGER.warn("Pause screen is too narrow for the Just Voice shortcut.");
+        Button feedbackButton = null;
+        Button reportButton = null;
+        String feedbackLabel = Component.translatable("menu.sendFeedback").getString();
+        String reportLabel = Component.translatable("menu.reportBugs").getString();
+
+        for (AbstractWidget widget : buttons) {
+            if (!(widget instanceof Button button)) {
+                continue;
+            }
+
+            String label = button.getMessage().getString();
+            if (feedbackLabel.equals(label)) {
+                feedbackButton = button;
+            } else if (reportLabel.equals(label)) {
+                reportButton = button;
+            }
+        }
+
+        if (feedbackButton == null || reportButton == null) {
+            LOGGER.warn("Could not find the feedback and bug-report buttons; Just Voice pause shortcut was not added.");
             return;
         }
 
-        int menuLeft = (screen.width - menuButtonWidth) / 2;
-        int rightX = menuLeft + menuButtonWidth + 4;
-        int leftX = menuLeft - iconSize - 4;
-        int firstMenuY = buttons.stream()
-                .filter(widget -> widget.getWidth() >= 120)
-                .mapToInt(AbstractWidget::getY)
-                .min()
-                .orElse(screen.height / 2 - 60);
-
-        for (int y = Math.max(8, firstMenuY - 2);
-             y <= Math.min(screen.height - iconSize - 8, firstMenuY + 80);
-             y += 2) {
-            if (rightX + iconSize <= screen.width - 4
-                    && !intersectsAny(buttons, rightX, y, iconSize, iconSize)) {
-                buttons.add(new PauseMicButton(
-                        rightX,
-                        y,
-                        iconSize,
-                        iconSize,
-                        () -> client.setScreen(new JustVoiceConfigScreen(screen)),
-                        Component.translatable("screen.justvoice.pause_settings_button")
-                ));
-                LOGGER.info("Added compact Just Voice settings icon to pause screen at ({}, {}).", rightX, y);
-                return;
-            }
-
-            if (leftX >= 4
-                    && !intersectsAny(buttons, leftX, y, iconSize, iconSize)) {
-                buttons.add(new PauseMicButton(
-                        leftX,
-                        y,
-                        iconSize,
-                        iconSize,
-                        () -> client.setScreen(new JustVoiceConfigScreen(screen)),
-                        Component.translatable("screen.justvoice.pause_settings_button")
-                ));
-                LOGGER.info("Added compact Just Voice settings icon to pause screen at ({}, {}).", leftX, y);
-                return;
-            }
+        int iconSize = 20;
+        int iconY = reportButton.getY() + (reportButton.getHeight() - iconSize) / 2;
+        int rightX = reportButton.getRight() + 4;
+        if (rightX + iconSize <= screen.width - 4
+                && !intersectsAny(buttons, rightX, iconY, iconSize, iconSize)) {
+            addPauseSettingsIcon(client, screen, buttons, rightX, iconY, iconSize);
+            return;
         }
 
-        LOGGER.warn("Could not find a free spot for the compact Just Voice pause-menu icon.");
+        int leftX = feedbackButton.getX() - iconSize - 4;
+        int feedbackY = feedbackButton.getY() + (feedbackButton.getHeight() - iconSize) / 2;
+        if (leftX >= 4 && !intersectsAny(buttons, leftX, feedbackY, iconSize, iconSize)) {
+            addPauseSettingsIcon(client, screen, buttons, leftX, feedbackY, iconSize);
+            return;
+        }
+
+        LOGGER.warn("No free space beside the pause menu feedback buttons for Just Voice.");
+    }
+
+    private static void addPauseSettingsIcon(
+            Minecraft client,
+            net.minecraft.client.gui.screens.Screen screen,
+            List<AbstractWidget> buttons,
+            int x,
+            int y,
+            int size
+    ) {
+        buttons.add(new PauseMicButton(
+                x,
+                y,
+                size,
+                size,
+                () -> client.setScreen(new JustVoiceConfigScreen(screen)),
+                Component.translatable("screen.justvoice.pause_settings_button")
+        ));
+        LOGGER.info("Added compact Just Voice settings icon beside pause feedback buttons at ({}, {}).", x, y);
     }
 
     private static boolean intersectsAny(
