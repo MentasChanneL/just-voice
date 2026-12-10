@@ -61,6 +61,8 @@ public final class JustVoiceClient implements ClientModInitializer {
     private KeyMapping openSettings;
     private KeyMapping openPlayers;
     private boolean microphoneIconsInitialized;
+    private boolean pendingSettingsOpen;
+    private boolean pendingPlayersOpen;
     private static volatile boolean togglePushToTalkDown;
 
     @Override
@@ -128,11 +130,15 @@ public final class JustVoiceClient implements ClientModInitializer {
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             if (client.screen == null) {
                 while (openSettings.consumeClick()) {
-                    openSettingsScreen();
+                    pendingSettingsOpen = true;
                 }
                 while (openPlayers.consumeClick()) {
-                    openPlayersScreen();
+                    pendingPlayersOpen = true;
                 }
+
+                // Client commands can run while ChatScreen is still handling Enter.
+                // Open queued screens only after that screen has been closed.
+                displayPendingScreens(client);
             }
 
             if (voiceSettings.isTogglePushToTalk()) {
@@ -171,7 +177,7 @@ public final class JustVoiceClient implements ClientModInitializer {
         ScreenEvents.AFTER_INIT.register((client, screen, scaledWidth, scaledHeight) -> {
             if (screen instanceof TitleScreen) {
                 addTitleScreenButton(client, screen);
-            } else if (screen instanceof PauseScreen pauseScreen && pauseScreen.showsPauseMenu()) {
+            } else if (screen instanceof PauseScreen) {
                 addPauseScreenButton(client, screen);
             }
         });
@@ -216,8 +222,8 @@ public final class JustVoiceClient implements ClientModInitializer {
 
     /**
      * The 1.21.6 pause screen uses a grid of wide buttons, not the small
-     * utility-icon row used by the title screen. Add a normal button in the
-     * first free full-width row without moving any existing controls.
+     * utility-icon row used by the title screen. Add a direct settings shortcut
+     * in the first free full-width row without moving any existing controls.
      */
     private static void addPauseScreenButton(Minecraft client, net.minecraft.client.gui.screens.Screen screen) {
         List<AbstractWidget> buttons = Screens.getButtons(screen);
@@ -261,10 +267,11 @@ public final class JustVoiceClient implements ClientModInitializer {
 
         buttons.add(Button.builder(
                         Component.translatable("screen.justvoice.pause_button"),
-                        button -> client.setScreen(new JustVoicePlayersScreen(screen, 0))
+                        button -> client.setScreen(new JustVoiceConfigScreen(screen))
                 )
                 .bounds(x, y, buttonWidth, buttonHeight)
                 .build());
+        LOGGER.info("Added Just Voice settings button to pause screen at ({}, {}).", x, y);
     }
 
     private static int findFreeButtonRow(
@@ -432,29 +439,33 @@ public final class JustVoiceClient implements ClientModInitializer {
     }
 
     private void openSettingsScreen() {
-        Minecraft client = Minecraft.getInstance();
-        client.execute(() -> {
+        pendingSettingsOpen = true;
+    }
+
+    private void openPlayersScreen() {
+        pendingPlayersOpen = true;
+    }
+
+    private void displayPendingScreens(Minecraft client) {
+        if (pendingSettingsOpen) {
+            pendingSettingsOpen = false;
             try {
-                client.setScreen(new JustVoiceConfigScreen(client.screen));
+                client.setScreen(new JustVoiceConfigScreen(null));
                 JustVoiceChat.info("command.justvoice.settings_opened");
             } catch (RuntimeException exception) {
                 LOGGER.error("Could not open Just Voice settings screen.", exception);
                 JustVoiceChat.error("command.justvoice.screen_open_failed");
             }
-        });
-    }
-
-    private void openPlayersScreen() {
-        Minecraft client = Minecraft.getInstance();
-        client.execute(() -> {
+        } else if (pendingPlayersOpen) {
+            pendingPlayersOpen = false;
             try {
-                client.setScreen(new JustVoicePlayersScreen(client.screen, 0));
+                client.setScreen(new JustVoicePlayersScreen(null, 0));
                 JustVoiceChat.info("command.justvoice.manage_opened");
             } catch (RuntimeException exception) {
                 LOGGER.error("Could not open Just Voice participant screen.", exception);
                 JustVoiceChat.error("command.justvoice.screen_open_failed");
             }
-        });
+        }
     }
 
     private void showRoomRoster() {

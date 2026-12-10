@@ -87,7 +87,7 @@
   "screen.justvoice.group_voice": "Voice & devices",
   "screen.justvoice.group_levels": "Icon & levels",
   "screen.justvoice.device_button_tooltip": "Click to choose an audio device.",
-  "screen.justvoice.pause_button": "Voice chat",
+  "screen.justvoice.pause_button": "Just Voice Settings",
   "screen.justvoice.open_settings": "Voice chat settings",
   "message.justvoice.invitation_ready": "Invitation saved. Use /justvoice join to enter the voice room.",
   "message.justvoice.invitation_required": "No invitation is available. Wait for an invitation from the world.",
