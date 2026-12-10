@@ -72,7 +72,7 @@ public final class VoiceOverheadRenderLayer extends RenderLayer<AvatarRenderStat
         }
 
         Camera camera = client.gameRenderer.getMainCamera();
-        Vec3 cameraPosition = camera.getPosition();
+        Vec3 cameraPosition = camera.position();
         PoseStack billboardPose = new PoseStack();
         billboardPose.translate(
                 state.x - cameraPosition.x,
