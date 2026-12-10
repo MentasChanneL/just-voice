@@ -221,73 +221,61 @@ public final class JustVoiceClient implements ClientModInitializer {
     }
 
     /**
-     * The 1.21.6 pause screen uses a grid of wide buttons, not the small
-     * utility-icon row used by the title screen. Add a direct settings shortcut
-     * in the first free full-width row without moving any existing controls.
+     * Adds the same compact microphone shortcut used on the title screen.
+     * Since 1.21.6 has no matching utility-icon row on its pause screen, place
+     * the 20x20 icon beside the first wide menu button without covering controls.
      */
     private static void addPauseScreenButton(Minecraft client, net.minecraft.client.gui.screens.Screen screen) {
         List<AbstractWidget> buttons = Screens.getButtons(screen);
-        int buttonWidth = Math.min(200, screen.width - 24);
-        int buttonHeight = 20;
-        if (buttonWidth < 120) {
+        int iconSize = 20;
+        int menuButtonWidth = Math.min(200, screen.width - 24);
+        if (menuButtonWidth < 120) {
             LOGGER.warn("Pause screen is too narrow for the Just Voice shortcut.");
             return;
         }
 
-        int x = (screen.width - buttonWidth) / 2;
-        int lowestButtonBottom = buttons.stream()
-                .mapToInt(AbstractWidget::getBottom)
-                .max()
-                .orElse(screen.height / 2);
-        int y = findFreeButtonRow(
-                buttons,
-                x,
-                buttonWidth,
-                buttonHeight,
-                Math.max(32, lowestButtonBottom + 5),
-                screen.height - buttonHeight - 8
-        );
+        int menuLeft = (screen.width - menuButtonWidth) / 2;
+        int rightX = menuLeft + menuButtonWidth + 4;
+        int leftX = menuLeft - iconSize - 4;
+        int firstMenuY = buttons.stream()
+                .filter(widget -> widget.getWidth() >= 120)
+                .mapToInt(AbstractWidget::getY)
+                .min()
+                .orElse(screen.height / 2 - 60);
 
-        // If the bottom of the pause menu is crowded, look for another free
-        // centered row rather than covering an existing button.
-        if (y < 0) {
-            y = findFreeButtonRow(
-                    buttons,
-                    x,
-                    buttonWidth,
-                    buttonHeight,
-                    32,
-                    screen.height - buttonHeight - 8
-            );
-        }
-        if (y < 0) {
-            LOGGER.warn("Could not find a free row on the pause screen; Just Voice shortcut was not added.");
-            return;
-        }
+        for (int y = Math.max(8, firstMenuY - 2);
+             y <= Math.min(screen.height - iconSize - 8, firstMenuY + 80);
+             y += 2) {
+            if (rightX + iconSize <= screen.width - 4
+                    && !intersectsAny(buttons, rightX, y, iconSize, iconSize)) {
+                buttons.add(new PauseMicButton(
+                        rightX,
+                        y,
+                        iconSize,
+                        iconSize,
+                        () -> client.setScreen(new JustVoiceConfigScreen(screen)),
+                        Component.translatable("screen.justvoice.pause_settings_button")
+                ));
+                LOGGER.info("Added compact Just Voice settings icon to pause screen at ({}, {}).", rightX, y);
+                return;
+            }
 
-        buttons.add(Button.builder(
-                        Component.translatable("screen.justvoice.pause_settings_button"),
-                        button -> client.setScreen(new JustVoiceConfigScreen(screen))
-                )
-                .bounds(x, y, buttonWidth, buttonHeight)
-                .build());
-        LOGGER.info("Added Just Voice settings button to pause screen at ({}, {}).", x, y);
-    }
-
-    private static int findFreeButtonRow(
-            List<? extends AbstractWidget> buttons,
-            int x,
-            int width,
-            int height,
-            int firstY,
-            int lastY
-    ) {
-        for (int y = firstY; y <= lastY; y += 2) {
-            if (!intersectsAny(buttons, x, y, width, height)) {
-                return y;
+            if (leftX >= 4
+                    && !intersectsAny(buttons, leftX, y, iconSize, iconSize)) {
+                buttons.add(new PauseMicButton(
+                        leftX,
+                        y,
+                        iconSize,
+                        iconSize,
+                        () -> client.setScreen(new JustVoiceConfigScreen(screen)),
+                        Component.translatable("screen.justvoice.pause_settings_button")
+                ));
+                LOGGER.info("Added compact Just Voice settings icon to pause screen at ({}, {}).", leftX, y);
+                return;
             }
         }
-        return -1;
+
+        LOGGER.warn("Could not find a free spot for the compact Just Voice pause-menu icon.");
     }
 
     private static boolean intersectsAny(
@@ -334,6 +322,18 @@ public final class JustVoiceClient implements ClientModInitializer {
     /** A square microphone button with a visible vanilla-like pixel frame. */
     private static final class PauseMicButton extends Button {
         private PauseMicButton(int x, int y, int width, int height, Runnable onPress) {
+            this(x, y, width, height, onPress,
+                    Component.translatable("screen.justvoice.pause_button"));
+        }
+
+        private PauseMicButton(
+                int x,
+                int y,
+                int width,
+                int height,
+                Runnable onPress,
+                Component tooltip
+        ) {
             super(
                     x,
                     y,
@@ -343,7 +343,7 @@ public final class JustVoiceClient implements ClientModInitializer {
                     button -> onPress.run(),
                     DEFAULT_NARRATION
             );
-            setTooltip(Tooltip.create(Component.translatable("screen.justvoice.pause_button")));
+            setTooltip(Tooltip.create(tooltip));
         }
 
         @Override
