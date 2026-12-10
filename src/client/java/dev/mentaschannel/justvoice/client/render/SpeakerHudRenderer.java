@@ -146,10 +146,6 @@ public final class SpeakerHudRenderer {
     }
 
     /**
-     * Skin profiles are already known to the Minecraft client from the player
-     * list. Do not download skin URLs or ask the voice server for textures.
-     */
-    /**
      * Resolve the live player-list skin first and fall back to the per-server
      * cache when a player was hidden or removed from the list.
      */
@@ -180,7 +176,6 @@ public final class SpeakerHudRenderer {
         x = Math.min(x, graphics.guiWidth() - iconSize - 2);
         x = Math.max(2, x);
 
-        boolean customIcon = "custom".equals(JustVoiceClient.getVoiceSettings().microphoneIcon());
         int textureWidth = MicIconManager.textureWidth();
         int textureHeight = MicIconManager.textureHeight();
         int sourceU = 0;

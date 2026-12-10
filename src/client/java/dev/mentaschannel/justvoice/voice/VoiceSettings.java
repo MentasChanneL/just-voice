@@ -1,6 +1,7 @@
 package dev.mentaschannel.justvoice.voice;
 
 import net.minecraft.client.Minecraft;
+import net.minecraft.network.chat.Component;
 import org.lwjgl.openal.ALC11;
 import org.lwjgl.openal.ALUtil;
 
@@ -243,7 +244,9 @@ public final class VoiceSettings {
     }
 
     public static String displayDevice(String deviceName) {
-        return deviceName == null || deviceName.isBlank() ? "System default" : deviceName;
+        return deviceName == null || deviceName.isBlank()
+                ? Component.translatable("screen.justvoice.system_default").getString()
+                : deviceName;
     }
 
     private void save() {

@@ -18,7 +18,7 @@ public final class VoiceDeviceSelectionScreen extends Screen {
         OUTPUT
     }
 
-    private static final int ROWS_PER_PAGE = 8;
+    private static final int MAX_ROWS_PER_PAGE = 8;
     private static final int ROW_HEIGHT = 24;
 
     private final Screen parent;
@@ -26,6 +26,7 @@ public final class VoiceDeviceSelectionScreen extends Screen {
     private final DeviceType type;
     private final int requestedPage;
     private List<String> devices = List.of();
+    private int rowsPerPage = MAX_ROWS_PER_PAGE;
     private int pageCount = 1;
 
     public VoiceDeviceSelectionScreen(Screen parent, DeviceType type) {
@@ -56,14 +57,18 @@ public final class VoiceDeviceSelectionScreen extends Screen {
             devices.add(selectedDevice);
         }
 
-        pageCount = Math.max(1, (devices.size() + ROWS_PER_PAGE - 1) / ROWS_PER_PAGE);
-        int page = Math.min(requestedPage, pageCount - 1);
-        int first = page * ROWS_PER_PAGE;
-        int last = Math.min(devices.size(), first + ROWS_PER_PAGE);
-
         int buttonWidth = Math.min(420, width - 32);
         int left = (width - buttonWidth) / 2;
         int top = 66;
+
+        // Reserve room for pagination, the page indicator and Done. This keeps
+        // the device list usable when the player uses a small GUI scale/window.
+        int maxRowsThatFit = Math.max(1, (height - 54 - top - 24) / ROW_HEIGHT);
+        rowsPerPage = Math.min(MAX_ROWS_PER_PAGE, maxRowsThatFit);
+        pageCount = Math.max(1, (devices.size() + rowsPerPage - 1) / rowsPerPage);
+        int page = Math.min(requestedPage, pageCount - 1);
+        int first = page * rowsPerPage;
+        int last = Math.min(devices.size(), first + rowsPerPage);
 
         for (int index = first; index < last; index++) {
             String device = devices.get(index);
@@ -74,7 +79,7 @@ public final class VoiceDeviceSelectionScreen extends Screen {
                     .build());
         }
 
-        int controlsY = Math.min(height - 54, top + ROWS_PER_PAGE * ROW_HEIGHT + 8);
+        int controlsY = top + rowsPerPage * ROW_HEIGHT + 4;
         if (page > 0) {
             addRenderableWidget(Button.builder(Component.translatable("screen.justvoice.previous"), button ->
                             Minecraft.getInstance().setScreen(

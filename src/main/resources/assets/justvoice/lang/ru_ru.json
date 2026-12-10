@@ -82,6 +82,7 @@
   "screen.justvoice.input_devices_title": "Выбор микрофона",
   "screen.justvoice.output_devices_title": "Выбор устройства вывода",
   "screen.justvoice.device_list_help": "Выбери устройство. Первый пункт - системное устройство по умолчанию.",
+  "screen.justvoice.system_default": "Системное устройство по умолчанию",
   "screen.justvoice.no_audio_devices": "Аудиоустройства не найдены.",
   "screen.justvoice.keybind_hint": "Горячие клавиши: Настройки → Управление → Just Voice",
   "screen.justvoice.group_voice": "Голос и устройства",

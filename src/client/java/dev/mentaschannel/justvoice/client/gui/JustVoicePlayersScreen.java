@@ -1,6 +1,7 @@
 package dev.mentaschannel.justvoice.client.gui;
 
 import dev.mentaschannel.justvoice.JustVoiceClient;
+import dev.mentaschannel.justvoice.client.render.PlayerSkinCache;
 import dev.mentaschannel.justvoice.voice.VoicePeerProfile;
 import dev.mentaschannel.justvoice.voice.VoiceSessionManager;
 import dev.mentaschannel.justvoice.voice.VoiceSettings;
@@ -12,9 +13,7 @@ import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.client.renderer.RenderPipelines;
-import net.minecraft.client.resources.DefaultPlayerSkin;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.client.resources.PlayerSkin;
@@ -169,14 +168,7 @@ public final class JustVoicePlayersScreen extends Screen {
     }
 
     private PlayerSkin resolvePlayerSkin(String playerName) {
-        Minecraft client = Minecraft.getInstance();
-        if (client.getConnection() != null) {
-            PlayerInfo info = client.getConnection().getPlayerInfo(playerName);
-            if (info != null && info.getSkin() != null) {
-                return info.getSkin();
-            }
-        }
-        return DefaultPlayerSkin.getDefaultSkin();
+        return PlayerSkinCache.resolve(Minecraft.getInstance(), playerName);
     }
 
     @Override

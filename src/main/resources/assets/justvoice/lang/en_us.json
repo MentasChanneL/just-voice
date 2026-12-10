@@ -82,6 +82,7 @@
   "screen.justvoice.input_devices_title": "Choose microphone",
   "screen.justvoice.output_devices_title": "Choose playback device",
   "screen.justvoice.device_list_help": "Select one device. The first option uses the system default.",
+  "screen.justvoice.system_default": "System default",
   "screen.justvoice.no_audio_devices": "No audio devices were found.",
   "screen.justvoice.keybind_hint": "Optional shortcuts: Options → Controls → Just Voice",
   "screen.justvoice.group_voice": "Voice & devices",
