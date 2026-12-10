@@ -119,13 +119,8 @@ public final class VoiceDeviceSelectionScreen extends Screen {
     }
 
     @Override
-    public void extractRenderState(
-            net.minecraft.client.gui.GuiGraphicsExtractor graphics,
-            int mouseX,
-            int mouseY,
-            float partialTick
-    ) {
-        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+    public void extractRenderState(net.minecraft.client.gui.GuiGraphicsExtractor graphics) {
+        super.extractRenderState(graphics);
         graphics.centeredText(font, title, width / 2, 22, 0xFFFFFFFF);
         graphics.centeredText(
                 font,

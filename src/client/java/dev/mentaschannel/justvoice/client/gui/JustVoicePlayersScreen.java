@@ -10,10 +10,10 @@ import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.PlayerFaceExtractor;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.PlayerInfo;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.resources.DefaultPlayerSkin;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -180,13 +180,8 @@ public final class JustVoicePlayersScreen extends Screen {
     }
 
     @Override
-    public void extractRenderState(
-            GuiGraphicsExtractor graphics,
-            int mouseX,
-            int mouseY,
-            float partialTick
-    ) {
-        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+    public void extractRenderState(GuiGraphicsExtractor graphics) {
+        super.extractRenderState(graphics);
 
         // PEER_PROFILE may update a participant's color while this screen is open.
         // Refresh the displayed profiles without recreating volume and mute controls.
@@ -247,7 +242,7 @@ public final class JustVoicePlayersScreen extends Screen {
         for (MuteControl control : muteControls) {
             Identifier icon = settings.isPlayerMuted(control.playerName()) ? HAS_MUTE : CAN_TALK;
             graphics.blit(
-                    RenderPipelines.GUI_TEXTURED,
+                    GuiPipeline.TEXTURED,
                     icon,
                     control.x() + 4,
                     control.y() + 2,

@@ -9,9 +9,9 @@ import net.minecraft.client.gui.components.AbstractSliderButton;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 
@@ -622,13 +622,10 @@ public final class JustVoiceConfigScreen extends Screen {
     }
 
     @Override
-    public void extractRenderState(
-            GuiGraphicsExtractor graphics,
-            int mouseX,
-            int mouseY,
-            float partialTick
-    ) {
-        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+    public void extractRenderState(GuiGraphicsExtractor graphics) {
+        super.extractRenderState(graphics);
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
         graphics.centeredText(
                 font,
                 Component.translatable("screen.justvoice.keybind_hint"),
@@ -732,7 +729,7 @@ public final class JustVoiceConfigScreen extends Screen {
                 int previewWidth = Math.max(1, Math.round(regionWidth * scale));
                 int previewHeight = Math.max(1, Math.round(regionHeight * scale));
                 graphics.blit(
-                        RenderPipelines.GUI_TEXTURED,
+                        GuiPipeline.TEXTURED,
                         texture,
                         card.x() + (ICON_CARD_SIZE - previewWidth) / 2,
                         card.y() + 5 + (20 - previewHeight) / 2,

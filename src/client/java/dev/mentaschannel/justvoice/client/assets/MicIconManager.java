@@ -6,7 +6,8 @@ import dev.mentaschannel.justvoice.JustVoiceClient;
 import dev.mentaschannel.justvoice.voice.VoiceSettings;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.texture.DynamicTexture;
+import net.minecraft.client.renderer.texture.ExternalTextureProvider;
+import net.minecraft.client.renderer.texture.TextureResources;
 import net.minecraft.resources.Identifier;
 
 import java.io.IOException;
@@ -57,21 +58,24 @@ public final class MicIconManager {
 
         try {
             byte[] bytes = readCustomIcon(file);
-            NativeImage image = NativeImage.read(bytes);
-            int width = image.getWidth();
-            int height = image.getHeight();
-            if (!validDimensions(width, height)) {
-                image.close();
-                throw new IOException("Custom microphone icon dimensions must be between 1 and 512 pixels.");
-            }
+            try (NativeImage image = NativeImage.read(bytes)) {
+                int width = image.getWidth();
+                int height = image.getHeight();
+                if (!validDimensions(width, height)) {
+                    throw new IOException("Custom microphone icon dimensions must be between 1 and 512 pixels.");
+                }
 
-            Minecraft.getInstance().getTextureManager().register(
-                    CUSTOM_TEXTURE,
-                    new DynamicTexture(() -> "Just Voice custom microphone icon", image)
-            );
-            customWidth = width;
-            customHeight = height;
-            customAvailable = true;
+                Minecraft.getInstance().getTextureManager().registerProvider(
+                        CUSTOM_TEXTURE,
+                        new ExternalTextureProvider(TextureResources.from2dImage(
+                                () -> "Just Voice custom microphone icon",
+                                image
+                        ))
+                );
+                customWidth = width;
+                customHeight = height;
+                customAvailable = true;
+            }
         } catch (IOException | RuntimeException exception) {
             customAvailable = false;
             System.getLogger("justvoice").log(System.Logger.Level.WARNING,

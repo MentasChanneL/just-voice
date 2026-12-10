@@ -27,12 +27,12 @@ import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.PauseScreen;
 import net.minecraft.client.gui.screens.TitleScreen;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 
@@ -116,8 +116,8 @@ public final class JustVoiceClient implements ClientModInitializer {
             return !consumeActionBarDirective(message);
         });
 
-        // NativeImage decoding and DynamicTexture registration require the
-        // Minecraft render device. Initialize custom icons on the first client
+        // NativeImage decoding and custom GPU texture registration require
+        // the Minecraft render device. Initialize icons on the first client
         // tick instead of during Fabric's early mod-initialization phase.
         ClientTickEvents.START_CLIENT_TICK.register(client -> {
             PlayerSkinCache.capture(client);
@@ -290,15 +290,10 @@ public final class JustVoiceClient implements ClientModInitializer {
         }
 
         @Override
-        protected void extractContents(
-                GuiGraphicsExtractor graphics,
-                int mouseX,
-                int mouseY,
-                float partialTick
-        ) {
+        protected void extractContents(GuiGraphicsExtractor graphics) {
             String textureName = !active
                     ? "mic_button_disabled.png"
-                    : isHoveredOrFocused()
+                    : isHighlighted()
                             ? "mic_button_highlighted.png"
                             : "mic_button.png";
             Identifier texture = Identifier.fromNamespaceAndPath(
@@ -306,7 +301,7 @@ public final class JustVoiceClient implements ClientModInitializer {
                     "textures/gui/sprites/widget/" + textureName
             );
             graphics.blit(
-                    RenderPipelines.GUI_TEXTURED,
+                    GuiPipeline.TEXTURED,
                     texture,
                     getX(),
                     getY(),
