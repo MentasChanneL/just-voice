@@ -1,8 +1,12 @@
 package dev.mentaschannel.justvoice.mixin;
 
 import dev.mentaschannel.justvoice.JustVoiceClient;
+import dev.mentaschannel.justvoice.client.render.PlayerSkinCache;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.network.protocol.game.ClientboundSetActionBarTextPacket;
+import net.minecraft.network.protocol.game.ClientboundPlayerInfoRemovePacket;
+import net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -28,4 +32,26 @@ public abstract class ClientPacketListenerMixin {
             callbackInfo.cancel();
         }
     }
+    @Inject(
+            method = "handlePlayerInfoUpdate",
+            at = @At("TAIL")
+    )
+    private void justvoice$cacheUpdatedPlayerSkins(
+            ClientboundPlayerInfoUpdatePacket packet,
+            CallbackInfo callbackInfo
+    ) {
+        PlayerSkinCache.capture(Minecraft.getInstance());
+    }
+
+    @Inject(
+            method = "handlePlayerInfoRemove",
+            at = @At("HEAD")
+    )
+    private void justvoice$cachePlayerSkinsBeforeRemoval(
+            ClientboundPlayerInfoRemovePacket packet,
+            CallbackInfo callbackInfo
+    ) {
+        PlayerSkinCache.capture(Minecraft.getInstance());
+    }
+
 }
