@@ -55,7 +55,7 @@ public final class VoiceHudSettingsScreen extends Screen {
                 updateMessage();
             }
         };
-        widthSlider.active = settings.hudShowNames();
+        widthSlider.active = settings.hudShowsNames();
         addRenderableWidget(widthSlider);
         y += 42;
 
@@ -87,10 +87,10 @@ public final class VoiceHudSettingsScreen extends Screen {
         });
         y += 42;
 
-        addRenderableWidget(Button.builder(showNamesLabel(), button -> {
-                    settings.setHudShowNames(!settings.hudShowNames());
-                    button.setMessage(showNamesLabel());
-                    widthSlider.active = settings.hudShowNames();
+        addRenderableWidget(Button.builder(hudStyleLabel(), button -> {
+                    settings.setHudStyle(nextHudStyle(settings.hudStyle()));
+                    button.setMessage(hudStyleLabel());
+                    widthSlider.active = settings.hudShowsNames();
                 })
                 .bounds(left, y, buttonWidth, 20)
                 .build());
@@ -111,12 +111,21 @@ public final class VoiceHudSettingsScreen extends Screen {
                 .build());
     }
 
-    private Component showNamesLabel() {
-        return Component.translatable(
-                settings.hudShowNames()
-                        ? "screen.justvoice.hud_names_on"
-                        : "screen.justvoice.hud_names_off"
-        );
+    private static String nextHudStyle(String style) {
+        return switch (style) {
+            case VoiceSettings.HUD_STYLE_BOTH -> VoiceSettings.HUD_STYLE_NAME_ONLY;
+            case VoiceSettings.HUD_STYLE_NAME_ONLY -> VoiceSettings.HUD_STYLE_SKIN_ONLY;
+            default -> VoiceSettings.HUD_STYLE_BOTH;
+        };
+    }
+
+    private Component hudStyleLabel() {
+        String key = switch (settings.hudStyle()) {
+            case VoiceSettings.HUD_STYLE_NAME_ONLY -> "screen.justvoice.hud_style_name";
+            case VoiceSettings.HUD_STYLE_SKIN_ONLY -> "screen.justvoice.hud_style_skin";
+            default -> "screen.justvoice.hud_style_both";
+        };
+        return Component.translatable("screen.justvoice.hud_style", Component.translatable(key));
     }
 
     @Override
