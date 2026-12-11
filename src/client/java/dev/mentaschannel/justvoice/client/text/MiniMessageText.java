@@ -1,6 +1,6 @@
 package dev.mentaschannel.justvoice.client.text;
 
-import net.kyori.adventure.platform.modcommon.MinecraftAudiences;
+import net.kyori.adventure.platform.modcommon.MinecraftClientAudiences;
 import net.kyori.adventure.text.minimessage.MiniMessage;
 import net.minecraft.network.chat.Component;
 
@@ -40,7 +40,7 @@ public final class MiniMessageText {
 
         Component parsed;
         try {
-            parsed = MinecraftAudiences.nonWrappingSerializer()
+            parsed = MinecraftClientAudiences.of().nonWrappingSerializer()
                     .serialize(MINI_MESSAGE.deserialize(source));
         } catch (RuntimeException exception) {
             // Keep the name visible even if an unexpected parser/conversion error occurs.
