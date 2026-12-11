@@ -409,6 +409,14 @@ public final class JustVoiceClient implements ClientModInitializer {
         }
     }
 
+    public static void closeVoiceSessionForWorldInstanceChange() {
+        resetPushToTalkToggle();
+        VoiceSessionManager manager = activeSessionManager;
+        if (manager != null) {
+            manager.close();
+        }
+    }
+
     public static VoiceSessionManager getActiveSessionManager() {
         return activeSessionManager;
     }
