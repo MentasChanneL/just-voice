@@ -34,6 +34,7 @@ public final class VoiceSessionManager {
     public record SpeakerHudEntry(
             long peerId,
             String name,
+            String skinName,
             int color,
             boolean self,
             float inputLevel,
@@ -232,9 +233,9 @@ public final class VoiceSessionManager {
     private void handlePeerProfile(VoicePeerProfile profile) {
         VoicePeerProfile previous = peerProfiles.put(profile.peerId(), profile);
         if (previous == null && !isSelfPeer(profile.peerId())) {
-            JustVoiceChat.joined(profile.name());
+            JustVoiceChat.joined(profile.visibleName());
         } else if (previous != null && previous.rgbColor() != profile.rgbColor()) {
-            LOGGER.debug("Updated voice presentation color for {}", profile.name());
+            LOGGER.debug("Updated voice presentation metadata for {}", profile.visibleName());
         }
     }
 
@@ -267,7 +268,7 @@ public final class VoiceSessionManager {
         peerLevels.remove(peerId);
         AudioPlayback currentPlayback = playback;
         if (currentPlayback != null) currentPlayback.removePeer(peerId);
-        if (removed != null) JustVoiceChat.left(removed.name());
+        if (removed != null) JustVoiceChat.left(removed.visibleName());
     }
 
     private synchronized void handleTransportError(long expectedGeneration, String message) {
@@ -393,6 +394,7 @@ public final class VoiceSessionManager {
             }
             result.add(new SpeakerHudEntry(
                     peerId,
+                    profile.visibleName(),
                     profile.name(),
                     profile.argbColor(),
                     peerId == selfId,
@@ -441,7 +443,7 @@ public final class VoiceSessionManager {
 
     public List<VoicePeerProfile> getRoomMembers() {
         List<VoicePeerProfile> result = new ArrayList<>(peerProfiles.values());
-        result.sort(Comparator.comparing(VoicePeerProfile::name, String.CASE_INSENSITIVE_ORDER));
+        result.sort(Comparator.comparing(VoicePeerProfile::visibleName, String.CASE_INSENSITIVE_ORDER));
         return List.copyOf(result);
     }
 
