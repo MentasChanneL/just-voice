@@ -84,7 +84,7 @@ public final class SpeakerHudRenderer {
                         client.font.width(MiniMessageText.parse(speaker.name()))
                 );
             }
-            int horizontalExtras = showSkin ? avatarSize + 54 : 52;
+            int horizontalExtras = showSkin ? avatarSize + 54 : 16;
             panelWidth = Math.max(
                     140,
                     Math.min(settings.hudWidth(), maxTextWidth + horizontalExtras)
@@ -139,7 +139,7 @@ public final class SpeakerHudRenderer {
                 int textX = showSkin ? x + avatarSize + 10 : x + 8;
                 int maxNameWidth = showSkin
                         ? panelWidth - avatarSize - 50
-                        : panelWidth - 48;
+                        : panelWidth - 16;
                 boolean truncated = client.font.width(label) > maxNameWidth;
                 int ellipsisWidth = client.font.width("…");
                 int renderNameWidth = truncated
@@ -170,17 +170,19 @@ public final class SpeakerHudRenderer {
                     }
                 }
 
-                // Show the decoded input level for every participant, not just
-                // the local player. Remote levels are measured from Opus frames.
-                drawMiniMeter(
-                        graphics,
-                        x + panelWidth - 31,
-                        y + rowHeight / 2 - 3,
-                        22,
-                        6,
-                        speaker.inputLevel(),
-                        opacity
-                );
+                if (showSkin) {
+                    // Show the decoded input level for every participant, not just
+                    // the local player. Remote levels are measured from Opus frames.
+                    drawMiniMeter(
+                            graphics,
+                            x + panelWidth - 31,
+                            y + rowHeight / 2 - 3,
+                            22,
+                            6,
+                            speaker.inputLevel(),
+                            opacity
+                    );
+                }
             }
 
             y += rowHeight + ROW_GAP;
