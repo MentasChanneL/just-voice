@@ -107,5 +107,8 @@
   "screen.justvoice.hud_style": "Стиль плашки: %s",
   "screen.justvoice.hud_style_both": "Ник и скин",
   "screen.justvoice.hud_style_name": "Только ник",
-  "screen.justvoice.hud_style_skin": "Только скин"
+  "screen.justvoice.hud_style_skin": "Только скин",
+  "screen.justvoice.hud_meter": "Индикатор громкости: %s",
+  "screen.justvoice.hud_meter_on": "Вкл",
+  "screen.justvoice.hud_meter_off": "Выкл"
 }
