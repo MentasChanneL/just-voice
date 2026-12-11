@@ -343,7 +343,6 @@ public final class QuicVoiceClient implements AutoCloseable {
             receivingRoster = true;
             rosterBuffer.clear();
             profilesById.clear();
-            pendingMetadata.clear();
             return;
         }
 
@@ -436,6 +435,11 @@ public final class QuicVoiceClient implements AutoCloseable {
         PeerMetadata pending = pendingMetadata.remove(peerId);
         if (pending != null) {
             profile = profile.withMetadata(pending.displayName(), pending.muted());
+        } else {
+            VoicePeerProfile previous = profilesById.get(peerId);
+            if (previous != null) {
+                profile = profile.withMetadata(previous.displayName(), previous.muted());
+            }
         }
         profilesById.put(peerId, profile);
         if (liveJoinEvent) {
