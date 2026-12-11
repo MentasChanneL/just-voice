@@ -22,7 +22,9 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -41,6 +43,7 @@ import java.util.function.Consumer;
  *   0x08              = ROSTER_BEGIN
  *   0x09 + profile    = ROSTER_ENTRY
  *   0x0A              = ROSTER_END
+ *   0x0B              = PEER_METADATA (display name and mute state)
  *
  * Voice:
  *   0x10 + sequence + timestamp + Opus = VOICE
@@ -61,6 +64,7 @@ public final class QuicVoiceClient implements AutoCloseable {
     private static final byte OP_ROSTER_BEGIN = 0x08;
     private static final byte OP_ROSTER_ENTRY = 0x09;
     private static final byte OP_ROSTER_END = 0x0A;
+    private static final byte OP_PEER_METADATA = 0x0B;
     private static final byte OP_VOICE = 0x10;
     private static final byte OP_VOICE_RELAY = 0x11;
     private static final byte OP_ERROR = 0x7f;
@@ -72,6 +76,9 @@ public final class QuicVoiceClient implements AutoCloseable {
     private final Consumer<List<VoicePeerProfile>> rosterConsumer;
     private final Consumer<String> errorConsumer;
     private final List<VoicePeerProfile> rosterBuffer = new ArrayList<>();
+    private final Map<Long, VoicePeerProfile> profilesById = new HashMap<>();
+    private final Map<Long, PeerMetadata> pendingMetadata = new HashMap<>();
+    private boolean receivingRoster;
     private final CountDownLatch joinedLatch = new CountDownLatch(1);
     private final AtomicInteger sequence = new AtomicInteger();
 
@@ -333,7 +340,15 @@ public final class QuicVoiceClient implements AutoCloseable {
         }
 
         if (opcode == OP_ROSTER_BEGIN && data.length == 1) {
+            receivingRoster = true;
             rosterBuffer.clear();
+            profilesById.clear();
+            pendingMetadata.clear();
+            return;
+        }
+
+        if (opcode == OP_PEER_METADATA) {
+            handlePeerMetadata(data);
             return;
         }
 
@@ -343,13 +358,18 @@ public final class QuicVoiceClient implements AutoCloseable {
         }
 
         if (opcode == OP_ROSTER_END && data.length == 1) {
+            receivingRoster = false;
             rosterConsumer.accept(List.copyOf(rosterBuffer));
             rosterBuffer.clear();
+            pendingMetadata.clear();
             return;
         }
 
         if (opcode == OP_PEER_LEFT && data.length == 1 + PEER_ID_BYTES) {
-            peerLeftConsumer.accept(getLong(data, 1));
+            long peerId = getLong(data, 1);
+            profilesById.remove(peerId);
+            pendingMetadata.remove(peerId);
+            peerLeftConsumer.accept(peerId);
             return;
         }
 
@@ -411,12 +431,65 @@ public final class QuicVoiceClient implements AutoCloseable {
         int color = ((data[colorOffset] & 0xff) << 16)
                 | ((data[colorOffset + 1] & 0xff) << 8)
                 | (data[colorOffset + 2] & 0xff);
-        VoicePeerProfile profile = new VoicePeerProfile(getLong(data, 1), name, color);
+        long peerId = getLong(data, 1);
+        VoicePeerProfile profile = new VoicePeerProfile(peerId, name, color);
+        PeerMetadata pending = pendingMetadata.remove(peerId);
+        if (pending != null) {
+            profile = profile.withMetadata(pending.displayName(), pending.muted());
+        }
+        profilesById.put(peerId, profile);
         if (liveJoinEvent) {
             peerProfileConsumer.accept(profile);
         } else {
             rosterBuffer.add(profile);
         }
+    }
+
+    private void handlePeerMetadata(byte[] data) {
+        // opcode (1) + peer ID (8) + flags (1) + UTF-8 length (u16)
+        if (data.length < 12) {
+            return;
+        }
+        long peerId = getLong(data, 1);
+        int flags = data[9] & 0xff;
+        int displayNameLength = ((data[10] & 0xff) << 8) | (data[11] & 0xff);
+        if (displayNameLength == 0
+                || displayNameLength > 256
+                || 12 + displayNameLength != data.length) {
+            return;
+        }
+
+        String displayName = new String(data, 12, displayNameLength, StandardCharsets.UTF_8);
+        if (displayName.isBlank()
+                || displayName.codePoints().anyMatch(codePoint -> Character.isISOControl(codePoint))) {
+            return;
+        }
+
+        PeerMetadata metadata = new PeerMetadata(displayName, (flags & 0x01) != 0);
+        VoicePeerProfile existing = profilesById.get(peerId);
+        if (existing == null) {
+            // QUIC DATAGRAM is unreliable and unordered: metadata may arrive
+            // before its matching profile event.
+            pendingMetadata.put(peerId, metadata);
+            return;
+        }
+
+        VoicePeerProfile updated = existing.withMetadata(metadata.displayName(), metadata.muted());
+        profilesById.put(peerId, updated);
+        if (receivingRoster) {
+            for (int index = 0; index < rosterBuffer.size(); index++) {
+                if (rosterBuffer.get(index).peerId() == peerId) {
+                    rosterBuffer.set(index, updated);
+                    return;
+                }
+            }
+            pendingMetadata.put(peerId, metadata);
+        } else {
+            peerProfileConsumer.accept(updated);
+        }
+    }
+
+    private record PeerMetadata(String displayName, boolean muted) {
     }
 
     public void requestRoster() {
