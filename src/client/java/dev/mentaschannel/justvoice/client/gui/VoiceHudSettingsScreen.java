@@ -1,0 +1,143 @@
+package dev.mentaschannel.justvoice.client.gui;
+
+import dev.mentaschannel.justvoice.JustVoiceClient;
+import dev.mentaschannel.justvoice.voice.VoiceSettings;
+
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.AbstractSliderButton;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.Component;
+
+/** Layout preferences for the active-speaker HUD. */
+public final class VoiceHudSettingsScreen extends Screen {
+    private static final int MIN_WIDTH = 140;
+    private static final int MAX_WIDTH = 300;
+    private static final int MIN_ROW_HEIGHT = 24;
+    private static final int MAX_ROW_HEIGHT = 40;
+
+    private final Screen parent;
+    private final VoiceSettings settings;
+
+    public VoiceHudSettingsScreen(Screen parent) {
+        super(Component.translatable("screen.justvoice.hud_title"));
+        this.parent = parent;
+        this.settings = JustVoiceClient.getVoiceSettings();
+    }
+
+    @Override
+    protected void init() {
+        int buttonWidth = Math.min(320, width - 32);
+        int left = (width - buttonWidth) / 2;
+        int y = 92;
+
+        addRenderableWidget(new AbstractSliderButton(
+                left, y, buttonWidth, 20,
+                Component.empty(),
+                (settings.hudWidth() - MIN_WIDTH) / (double) (MAX_WIDTH - MIN_WIDTH)
+        ) {
+            {
+                updateMessage();
+            }
+
+            @Override
+            protected void updateMessage() {
+                int width = Math.round(MIN_WIDTH + (float) value * (MAX_WIDTH - MIN_WIDTH));
+                setMessage(Component.translatable("screen.justvoice.hud_width", width));
+            }
+
+            @Override
+            protected void applyValue() {
+                settings.setHudWidth(Math.round(
+                        MIN_WIDTH + (float) value * (MAX_WIDTH - MIN_WIDTH)
+                ));
+                updateMessage();
+            }
+        });
+        y += 42;
+
+        addRenderableWidget(new AbstractSliderButton(
+                left, y, buttonWidth, 20,
+                Component.empty(),
+                (settings.hudRowHeight() - MIN_ROW_HEIGHT)
+                        / (double) (MAX_ROW_HEIGHT - MIN_ROW_HEIGHT)
+        ) {
+            {
+                updateMessage();
+            }
+
+            @Override
+            protected void updateMessage() {
+                int height = Math.round(
+                        MIN_ROW_HEIGHT + (float) value * (MAX_ROW_HEIGHT - MIN_ROW_HEIGHT)
+                );
+                setMessage(Component.translatable("screen.justvoice.hud_row_height", height));
+            }
+
+            @Override
+            protected void applyValue() {
+                settings.setHudRowHeight(Math.round(
+                        MIN_ROW_HEIGHT + (float) value * (MAX_ROW_HEIGHT - MIN_ROW_HEIGHT)
+                ));
+                updateMessage();
+            }
+        });
+        y += 42;
+
+        addRenderableWidget(Button.builder(showNamesLabel(), button -> {
+                    settings.setHudShowNames(!settings.hudShowNames());
+                    button.setMessage(showNamesLabel());
+                })
+                .bounds(left, y, buttonWidth, 20)
+                .build());
+        y += 28;
+
+        addRenderableWidget(Button.builder(
+                        Component.translatable("screen.justvoice.hud_reset"),
+                        button -> {
+                            settings.resetHudSettings();
+                            Minecraft.getInstance().gui.setScreen(new VoiceHudSettingsScreen(parent));
+                        }
+                )
+                .bounds(left, y, buttonWidth, 20)
+                .build());
+
+        addRenderableWidget(Button.builder(Component.translatable("gui.done"), button -> onClose())
+                .bounds(width / 2 - 100, height - 28, 200, 20)
+                .build());
+    }
+
+    private Component showNamesLabel() {
+        return Component.translatable(
+                settings.hudShowNames()
+                        ? "screen.justvoice.hud_names_on"
+                        : "screen.justvoice.hud_names_off"
+        );
+    }
+
+    @Override
+    public void extractRenderState(GuiGraphicsExtractor graphics) {
+        super.extractRenderState(graphics);
+        graphics.centeredText(font, title, width / 2, 24, 0xFFFFFFFF);
+        graphics.centeredText(
+                font,
+                Component.translatable("screen.justvoice.hud_description"),
+                width / 2,
+                44,
+                0xFFAAAAAA
+        );
+        graphics.centeredText(
+                font,
+                Component.translatable("screen.justvoice.hud_height_hint"),
+                width / 2,
+                62,
+                0xFF888888
+        );
+    }
+
+    @Override
+    public void onClose() {
+        Minecraft.getInstance().gui.setScreen(parent);
+    }
+}
