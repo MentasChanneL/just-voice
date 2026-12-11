@@ -27,6 +27,9 @@ public final class VoiceSettings {
     private static final int DEFAULT_HUD_ROW_HEIGHT = 24;
     private static final int MIN_HUD_ROW_HEIGHT = 24;
     private static final int MAX_HUD_ROW_HEIGHT = 40;
+    public static final String HUD_STYLE_BOTH = "both";
+    public static final String HUD_STYLE_NAME_ONLY = "name";
+    public static final String HUD_STYLE_SKIN_ONLY = "skin";
 
     private final Path configDirectory;
     private final Path file;
@@ -41,7 +44,7 @@ public final class VoiceSettings {
     private String pushToTalkMode = "hold";
     private int hudWidth = DEFAULT_HUD_WIDTH;
     private int hudRowHeight = DEFAULT_HUD_ROW_HEIGHT;
-    private boolean hudShowNames = true;
+    private String hudStyle = HUD_STYLE_BOTH;
 
     private VoiceSettings(Path configDirectory) {
         this.configDirectory = configDirectory;
@@ -81,7 +84,15 @@ public final class VoiceSettings {
                 MIN_HUD_ROW_HEIGHT,
                 MAX_HUD_ROW_HEIGHT
         );
-        settings.hudShowNames = Boolean.parseBoolean(settings.properties.getProperty("hud-show-names", "true"));
+        String savedHudStyle = settings.properties.getProperty("hud-style");
+        if (savedHudStyle == null) {
+            // Migrate the previous boolean option without changing the user's chosen layout.
+            settings.hudStyle = Boolean.parseBoolean(
+                    settings.properties.getProperty("hud-show-names", "true")
+            ) ? HUD_STYLE_BOTH : HUD_STYLE_SKIN_ONLY;
+        } else {
+            settings.hudStyle = sanitizeHudStyle(savedHudStyle);
+        }
         return settings;
     }
 
@@ -100,6 +111,16 @@ public final class VoiceSettings {
         } catch (RuntimeException exception) {
             return fallback;
         }
+    }
+
+    private static String sanitizeHudStyle(String value) {
+        if (HUD_STYLE_NAME_ONLY.equalsIgnoreCase(value)) {
+            return HUD_STYLE_NAME_ONLY;
+        }
+        if (HUD_STYLE_SKIN_ONLY.equalsIgnoreCase(value)) {
+            return HUD_STYLE_SKIN_ONLY;
+        }
+        return HUD_STYLE_BOTH;
     }
 
     private static String sanitizePushToTalkMode(String value) {
@@ -193,19 +214,27 @@ public final class VoiceSettings {
         save();
     }
 
-    public synchronized boolean hudShowNames() {
-        return hudShowNames;
+    public synchronized String hudStyle() {
+        return hudStyle;
     }
 
-    public synchronized void setHudShowNames(boolean hudShowNames) {
-        this.hudShowNames = hudShowNames;
+    public synchronized void setHudStyle(String hudStyle) {
+        this.hudStyle = sanitizeHudStyle(hudStyle);
         save();
+    }
+
+    public synchronized boolean hudShowsNames() {
+        return !HUD_STYLE_SKIN_ONLY.equals(hudStyle);
+    }
+
+    public synchronized boolean hudShowsSkin() {
+        return !HUD_STYLE_NAME_ONLY.equals(hudStyle);
     }
 
     public synchronized void resetHudSettings() {
         hudWidth = DEFAULT_HUD_WIDTH;
         hudRowHeight = DEFAULT_HUD_ROW_HEIGHT;
-        hudShowNames = true;
+        hudStyle = HUD_STYLE_BOTH;
         save();
     }
 
@@ -320,7 +349,8 @@ public final class VoiceSettings {
         properties.setProperty("push-to-talk-mode", pushToTalkMode);
         properties.setProperty("hud-width", Integer.toString(hudWidth));
         properties.setProperty("hud-row-height", Integer.toString(hudRowHeight));
-        properties.setProperty("hud-show-names", Boolean.toString(hudShowNames));
+        properties.setProperty("hud-style", hudStyle);
+        properties.remove("hud-show-names");
         try {
             Files.createDirectories(file.getParent());
             try (Writer writer = Files.newBufferedWriter(file)) {
