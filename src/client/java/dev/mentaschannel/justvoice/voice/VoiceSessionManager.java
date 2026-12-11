@@ -9,6 +9,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -71,6 +72,8 @@ public final class VoiceSessionManager {
     private long nextReconnectAtNanos;
     private boolean reconnectNoticeSent;
     private boolean hasConnectedBefore;
+    // Serialize transport shutdowns so a new JOIN cannot race the previous LEAVE.
+    private CompletableFuture<Void> pendingTransportClose = CompletableFuture.completedFuture(null);
 
     public VoiceSessionManager(
             VoiceClientConfig config,
@@ -106,7 +109,10 @@ public final class VoiceSessionManager {
     }
 
     private synchronized void connectWithCredentials(VoiceCredentials credentials, boolean reconnecting) {
-        closeResources();
+        // Wait until the previous QUIC transport has finished sending LEAVE and closing.
+        // This is especially important during JustMC instance handoffs, where the
+        // Minecraft play connection stays alive and a new invitation arrives quickly.
+        CompletableFuture<Void> previousClose = closeResources();
         long currentGeneration = ++generation;
         microphoneUnavailable = false;
         microphoneLevel = 0.0f;
@@ -118,8 +124,10 @@ public final class VoiceSessionManager {
             reconnectNoticeSent = true;
         }
 
-        Thread.ofVirtual().name("just-voice-connect").start(
-                () -> connect(currentGeneration, credentials)
+        previousClose.thenRun(() ->
+                Thread.ofVirtual().name("just-voice-connect").start(
+                        () -> connect(currentGeneration, credentials)
+                )
         );
     }
 
@@ -141,8 +149,12 @@ public final class VoiceSessionManager {
             connection.set(candidate);
         }
 
+        long connectStartedAtNanos = System.nanoTime();
         try {
+            LOGGER.info("Starting QUIC connection to {}:{}.", credentials.host(), credentials.port());
             candidate.connect();
+            LOGGER.info("QUIC transport connected in {} ms; waiting for JOINED.",
+                    TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - connectStartedAtNanos));
             synchronized (this) {
                 if (expectedGeneration != generation || connection.get() != candidate) {
                     candidate.close();
@@ -150,7 +162,8 @@ public final class VoiceSessionManager {
                 }
                 playback = createPlayback();
                 playback.start();
-                LOGGER.info("Just Voice session is ready");
+                LOGGER.info("Just Voice session is ready ({} ms).",
+                        TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - connectStartedAtNanos));
                 boolean restored = hasConnectedBefore;
                 hasConnectedBefore = true;
                 reconnectAttempts = 0;
@@ -169,7 +182,9 @@ public final class VoiceSessionManager {
                     peerProfiles.clear();
                     lastVoiceAtNanos.clear();
                     peerLevels.clear();
-                    LOGGER.warn("Could not connect to Just Voice server: {}", exception.getMessage());
+                    LOGGER.warn("Could not connect to Just Voice server after {} ms.",
+                            TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - connectStartedAtNanos),
+                            exception);
                     scheduleReconnect();
                 }
             }
@@ -735,16 +750,31 @@ public final class VoiceSessionManager {
                 && message.toLowerCase(Locale.ROOT).contains("invalid or expired voice token");
     }
 
-    private void closeResources() {
+    private CompletableFuture<Void> closeResources() {
         stopMicrophone();
         closeAudio();
         stopMicrophoneTestResources();
         peerProfiles.clear();
         lastVoiceAtNanos.clear();
         peerLevels.clear();
+
         QuicVoiceClient current = connection.getAndSet(null);
-        if (current != null)
-            Thread.ofVirtual().name("just-voice-disconnect").start(current::close);
+        if (current != null) {
+            pendingTransportClose = pendingTransportClose
+                    .handle((ignored, failure) -> null)
+                    .thenRunAsync(() -> {
+                        LOGGER.debug("Closing previous Just Voice QUIC transport.");
+                        try {
+                            current.close();
+                            LOGGER.debug("Previous Just Voice QUIC transport is closed.");
+                        } catch (RuntimeException exception) {
+                            LOGGER.warn("Error while closing previous Just Voice QUIC transport.", exception);
+                        }
+                    }, task -> {
+                        Thread.ofVirtual().name("just-voice-disconnect").start(task);
+                    });
+        }
+        return pendingTransportClose;
     }
 
     private void stopMicrophone() {
