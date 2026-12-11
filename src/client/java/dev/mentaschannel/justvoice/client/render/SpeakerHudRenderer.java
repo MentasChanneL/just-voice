@@ -3,6 +3,7 @@ package dev.mentaschannel.justvoice.client.render;
 import dev.mentaschannel.justvoice.client.assets.MicIconManager;
 import dev.mentaschannel.justvoice.client.render.PlayerSkinCache;
 import dev.mentaschannel.justvoice.JustVoiceClient;
+import dev.mentaschannel.justvoice.client.text.MiniMessageText;
 import dev.mentaschannel.justvoice.voice.VoiceSessionManager;
 
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
@@ -12,6 +13,8 @@ import net.minecraft.client.gui.components.PlayerFaceExtractor;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.Minecraft;
+import net.minecraft.network.chat.Component;
+import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.PlayerSkin;
 
@@ -70,7 +73,7 @@ public final class SpeakerHudRenderer {
         int margin = 8;
         int maxTextWidth = 0;
         for (VoiceSessionManager.SpeakerHudEntry speaker : speakers) {
-            maxTextWidth = Math.max(maxTextWidth, client.font.width(speaker.name()));
+            maxTextWidth = Math.max(maxTextWidth, client.font.width(MiniMessageText.parse(speaker.name())));
         }
 
         int panelWidth = Math.max(140, Math.min(240, maxTextWidth + 70));
@@ -112,21 +115,20 @@ public final class SpeakerHudRenderer {
                     withOpacity(0xFFFFFFFF, opacity)
             );
 
-            String label = speaker.name();
+            Component label = MiniMessageText.parse(speaker.name());
             int textX = x + 26;
             int maxNameWidth = panelWidth - 66;
-            if (client.font.width(label) > maxNameWidth) {
-                label = client.font.plainSubstrByWidth(label, maxNameWidth - 8) + "…";
+            List<FormattedCharSequence> labelLines = client.font.split(label, maxNameWidth);
+            if (!labelLines.isEmpty()) {
+                graphics.text(
+                        client.font,
+                        labelLines.getFirst(),
+                        textX,
+                        y + 8,
+                        withOpacity(TEXT_COLOR, opacity),
+                        true
+                );
             }
-
-            graphics.text(
-                    client.font,
-                    label,
-                    textX,
-                    y + 8,
-                    withOpacity(TEXT_COLOR, opacity),
-                    true
-            );
 
             // Show the decoded input level for every participant, not just
             // the local player. Remote levels are measured from their Opus

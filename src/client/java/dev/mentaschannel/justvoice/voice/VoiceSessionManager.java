@@ -1,6 +1,7 @@
 package dev.mentaschannel.justvoice.voice;
 
 import dev.mentaschannel.justvoice.JustVoiceChat;
+import dev.mentaschannel.justvoice.client.text.MiniMessageText;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -233,7 +234,7 @@ public final class VoiceSessionManager {
     private void handlePeerProfile(VoicePeerProfile profile) {
         VoicePeerProfile previous = peerProfiles.put(profile.peerId(), profile);
         if (previous == null && !isSelfPeer(profile.peerId())) {
-            JustVoiceChat.joined(profile.visibleName());
+            JustVoiceChat.joined(MiniMessageText.parse(profile.visibleName()));
         } else if (previous != null && previous.rgbColor() != profile.rgbColor()) {
             LOGGER.debug("Updated voice presentation metadata for {}", profile.visibleName());
         }
@@ -268,7 +269,7 @@ public final class VoiceSessionManager {
         peerLevels.remove(peerId);
         AudioPlayback currentPlayback = playback;
         if (currentPlayback != null) currentPlayback.removePeer(peerId);
-        if (removed != null) JustVoiceChat.left(removed.visibleName());
+        if (removed != null) JustVoiceChat.left(MiniMessageText.parse(removed.visibleName()));
     }
 
     private synchronized void handleTransportError(long expectedGeneration, String message) {
@@ -407,7 +408,7 @@ public final class VoiceSessionManager {
         // by the newest packet makes simultaneous speakers swap rows every few frames.
         // Keep local player first and use a stable name/peer-id order for everyone else.
         result.sort(Comparator.comparing(SpeakerHudEntry::self).reversed()
-                .thenComparing(SpeakerHudEntry::name, String.CASE_INSENSITIVE_ORDER)
+                .thenComparing(entry -> MiniMessageText.plainText(entry.name()), String.CASE_INSENSITIVE_ORDER)
                 .thenComparingLong(SpeakerHudEntry::peerId));
         if (result.size() > MAX_VISIBLE_SPEAKERS)
             return List.copyOf(result.subList(0, MAX_VISIBLE_SPEAKERS));
@@ -443,7 +444,10 @@ public final class VoiceSessionManager {
 
     public List<VoicePeerProfile> getRoomMembers() {
         List<VoicePeerProfile> result = new ArrayList<>(peerProfiles.values());
-        result.sort(Comparator.comparing(VoicePeerProfile::visibleName, String.CASE_INSENSITIVE_ORDER));
+        result.sort(Comparator.comparing(
+                profile -> MiniMessageText.plainText(profile.visibleName()),
+                String.CASE_INSENSITIVE_ORDER
+        ));
         return List.copyOf(result);
     }
 
