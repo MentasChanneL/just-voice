@@ -83,7 +83,10 @@ public final class SpeakerHudRenderer {
                         client.font.width(MiniMessageText.parse(speaker.name()))
                 );
             }
-            panelWidth = Math.max(140, Math.min(settings.hudWidth(), maxTextWidth + 70));
+            panelWidth = Math.max(
+                    140,
+                    Math.min(settings.hudWidth(), maxTextWidth + avatarSize + 54)
+            );
         } else {
             // Compact avatar-only mode: each speaker gets a small square tile.
             panelWidth = avatarSize + 8;
@@ -129,8 +132,8 @@ public final class SpeakerHudRenderer {
 
             if (showNames) {
                 Component label = MiniMessageText.parse(speaker.name());
-                int textX = x + 26;
-                int maxNameWidth = panelWidth - 66;
+                int textX = x + avatarSize + 10;
+                int maxNameWidth = panelWidth - avatarSize - 50;
                 boolean truncated = client.font.width(label) > maxNameWidth;
                 int ellipsisWidth = client.font.width("…");
                 int renderNameWidth = truncated
