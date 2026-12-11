@@ -504,7 +504,7 @@ public final class JustVoiceClient implements ClientModInitializer {
         resetPushToTalkToggle();
         VoiceSessionManager manager = activeSessionManager;
         if (manager != null) {
-            manager.closeSilently();
+            manager.close();
         }
     }
 
