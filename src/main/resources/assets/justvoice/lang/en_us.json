@@ -107,5 +107,8 @@
   "screen.justvoice.hud_style": "HUD style: %s",
   "screen.justvoice.hud_style_both": "Name and skin",
   "screen.justvoice.hud_style_name": "Name only",
-  "screen.justvoice.hud_style_skin": "Skin only"
+  "screen.justvoice.hud_style_skin": "Skin only",
+  "screen.justvoice.hud_meter": "Voice level meter: %s",
+  "screen.justvoice.hud_meter_on": "On",
+  "screen.justvoice.hud_meter_off": "Off"
 }
