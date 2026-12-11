@@ -5,7 +5,6 @@ import dev.mentaschannel.justvoice.client.render.PlayerSkinCache;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.network.protocol.game.ClientboundSetActionBarTextPacket;
-import net.minecraft.network.protocol.game.ClientboundRespawnPacket;
 import net.minecraft.network.protocol.game.ClientboundPlayerInfoRemovePacket;
 import net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket;
 import org.spongepowered.asm.mixin.Mixin;
@@ -55,27 +54,5 @@ public abstract class ClientPacketListenerMixin {
         PlayerSkinCache.capture(Minecraft.getInstance());
     }
 
-
-    /**
-     * JustMC can replace the active world instance with a same-dimension respawn
-     * while keeping the Minecraft connection open. Close the previous voice
-     * session before the new instance starts issuing its own invitation.
-     */
-    @Inject(
-            method = "handleRespawn",
-            at = @At("HEAD")
-    )
-    private void justvoice$closeVoiceSessionOnSameDimensionRespawn(
-            ClientboundRespawnPacket packet,
-            CallbackInfo callbackInfo
-    ) {
-        Minecraft client = Minecraft.getInstance();
-        if (client.level != null
-                && client.player != null
-                && !client.player.isDeadOrDying()
-                && client.level.dimension().equals(packet.commonPlayerSpawnInfo().dimension())) {
-            JustVoiceClient.closeVoiceSessionForWorldInstanceChange();
-        }
-    }
 
 }
