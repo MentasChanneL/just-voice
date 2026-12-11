@@ -76,7 +76,7 @@ public final class SpeakerHudRenderer {
             maxTextWidth = Math.max(maxTextWidth, client.font.width(MiniMessageText.parse(speaker.name())));
         }
 
-        int panelWidth = Math.max(140, Math.min(240, maxTextWidth + 70));
+        int panelWidth = Math.max(140, Math.min(168, maxTextWidth + 70));
         int x = guiWidth - margin - panelWidth;
         int y = guiHeight - 34 - speakers.size() * (ROW_HEIGHT + ROW_GAP);
 
@@ -118,16 +118,33 @@ public final class SpeakerHudRenderer {
             Component label = MiniMessageText.parse(speaker.name());
             int textX = x + 26;
             int maxNameWidth = panelWidth - 66;
-            List<FormattedCharSequence> labelLines = client.font.split(label, maxNameWidth);
+            boolean truncated = client.font.width(label) > maxNameWidth;
+            int ellipsisWidth = client.font.width("…");
+            int renderNameWidth = truncated
+                    ? Math.max(1, maxNameWidth - ellipsisWidth)
+                    : maxNameWidth;
+            List<FormattedCharSequence> labelLines = client.font.split(label, renderNameWidth);
             if (!labelLines.isEmpty()) {
+                FormattedCharSequence firstLine = labelLines.getFirst();
+                int textColor = withOpacity(TEXT_COLOR, opacity);
                 graphics.text(
                         client.font,
-                        labelLines.getFirst(),
+                        firstLine,
                         textX,
                         y + 8,
-                        withOpacity(TEXT_COLOR, opacity),
+                        textColor,
                         true
                 );
+                if (truncated) {
+                    graphics.text(
+                            client.font,
+                            "…",
+                            textX + client.font.width(firstLine),
+                            y + 8,
+                            textColor,
+                            true
+                    );
+                }
             }
 
             // Show the decoded input level for every participant, not just
