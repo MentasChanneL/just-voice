@@ -4,7 +4,6 @@ import dev.mentaschannel.justvoice.JustVoiceClient;
 import dev.mentaschannel.justvoice.client.render.PlayerSkinCache;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientPacketListener;
-import net.minecraft.network.protocol.game.ClientboundRespawnPacket;
 import net.minecraft.network.protocol.game.ClientboundSetActionBarTextPacket;
 import net.minecraft.network.protocol.game.ClientboundPlayerInfoRemovePacket;
 import net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket;
@@ -53,29 +52,6 @@ public abstract class ClientPacketListenerMixin {
             CallbackInfo callbackInfo
     ) {
         PlayerSkinCache.capture(Minecraft.getInstance());
-    }
-
-
-    /**
-     * Close the previous room on a same-dimension respawn while the old player
-     * is still alive. This catches JustMC instance switches without reacting to
-     * ordinary dimension travel or death respawns.
-     */
-    @Inject(
-            method = "handleRespawn",
-            at = @At("HEAD")
-    )
-    private void justvoice$closeVoiceSessionOnSameDimensionRespawn(
-            ClientboundRespawnPacket packet,
-            CallbackInfo callbackInfo
-    ) {
-        Minecraft client = Minecraft.getInstance();
-        if (client.level != null
-                && client.player != null
-                && !client.player.isDeadOrDying()
-                && client.level.dimension().equals(packet.commonPlayerSpawnInfo().dimension())) {
-            JustVoiceClient.closeVoiceSessionForWorldInstanceChange();
-        }
     }
 
 }
