@@ -29,8 +29,6 @@ public final class SpeakerHudRenderer {
     private static final int METER_BACKGROUND = 0xFF333B47;
     private static final int METER_COLOR = 0xFF48D597;
 
-    private static final int AVATAR_SIZE = 16;
-    private static final int ROW_HEIGHT = 24;
     private static final int ROW_GAP = 3;
 
     private SpeakerHudRenderer() {
@@ -71,24 +69,38 @@ public final class SpeakerHudRenderer {
         int guiWidth = graphics.guiWidth();
         int guiHeight = graphics.guiHeight();
         int margin = 8;
-        int maxTextWidth = 0;
-        for (VoiceSessionManager.SpeakerHudEntry speaker : speakers) {
-            maxTextWidth = Math.max(maxTextWidth, client.font.width(MiniMessageText.parse(speaker.name())));
+        var settings = JustVoiceClient.getVoiceSettings();
+        boolean showNames = settings.hudShowNames();
+        int rowHeight = settings.hudRowHeight();
+        int avatarSize = Math.min(rowHeight - 8, 32);
+
+        int panelWidth;
+        if (showNames) {
+            int maxTextWidth = 0;
+            for (VoiceSessionManager.SpeakerHudEntry speaker : speakers) {
+                maxTextWidth = Math.max(
+                        maxTextWidth,
+                        client.font.width(MiniMessageText.parse(speaker.name()))
+                );
+            }
+            panelWidth = Math.max(140, Math.min(settings.hudWidth(), maxTextWidth + 70));
+        } else {
+            // Compact avatar-only mode: each speaker gets a small square tile.
+            panelWidth = avatarSize + 8;
         }
 
-        int panelWidth = Math.max(140, Math.min(168, maxTextWidth + 70));
         int x = guiWidth - margin - panelWidth;
-        int y = guiHeight - 34 - speakers.size() * (ROW_HEIGHT + ROW_GAP);
+        int y = guiHeight - 34 - speakers.size() * (rowHeight + ROW_GAP);
 
         long now = System.nanoTime();
         for (VoiceSessionManager.SpeakerHudEntry speaker : speakers) {
             float opacity = speaker.opacity(now);
             if (opacity <= 0.0f) {
-                y += ROW_HEIGHT + ROW_GAP;
+                y += rowHeight + ROW_GAP;
                 continue;
             }
 
-            int bottom = y + ROW_HEIGHT;
+            int bottom = y + rowHeight;
             int background = tintedBackground(speaker.color());
             graphics.fill(
                     x,
@@ -101,7 +113,7 @@ public final class SpeakerHudRenderer {
                     x,
                     y,
                     panelWidth,
-                    ROW_HEIGHT,
+                    rowHeight,
                     withOpacity(speaker.color(), opacity)
             );
 
@@ -109,58 +121,60 @@ public final class SpeakerHudRenderer {
             PlayerFaceExtractor.extractRenderState(
                     graphics,
                     skin,
-                    x + 4,
-                    y + 4,
-                    AVATAR_SIZE,
+                    showNames ? x + 4 : x + (panelWidth - avatarSize) / 2,
+                    y + (rowHeight - avatarSize) / 2,
+                    avatarSize,
                     withOpacity(0xFFFFFFFF, opacity)
             );
 
-            Component label = MiniMessageText.parse(speaker.name());
-            int textX = x + 26;
-            int maxNameWidth = panelWidth - 66;
-            boolean truncated = client.font.width(label) > maxNameWidth;
-            int ellipsisWidth = client.font.width("…");
-            int renderNameWidth = truncated
-                    ? Math.max(1, maxNameWidth - ellipsisWidth)
-                    : maxNameWidth;
-            List<FormattedCharSequence> labelLines = client.font.split(label, renderNameWidth);
-            if (!labelLines.isEmpty()) {
-                FormattedCharSequence firstLine = labelLines.getFirst();
-                int textColor = withOpacity(TEXT_COLOR, opacity);
-                graphics.text(
-                        client.font,
-                        firstLine,
-                        textX,
-                        y + 8,
-                        textColor,
-                        true
-                );
-                if (truncated) {
+            if (showNames) {
+                Component label = MiniMessageText.parse(speaker.name());
+                int textX = x + 26;
+                int maxNameWidth = panelWidth - 66;
+                boolean truncated = client.font.width(label) > maxNameWidth;
+                int ellipsisWidth = client.font.width("…");
+                int renderNameWidth = truncated
+                        ? Math.max(1, maxNameWidth - ellipsisWidth)
+                        : maxNameWidth;
+                List<FormattedCharSequence> labelLines = client.font.split(label, renderNameWidth);
+                if (!labelLines.isEmpty()) {
+                    FormattedCharSequence firstLine = labelLines.getFirst();
+                    int textColor = withOpacity(TEXT_COLOR, opacity);
+                    int textY = y + (rowHeight - 9) / 2;
                     graphics.text(
                             client.font,
-                            "…",
-                            textX + client.font.width(firstLine),
-                            y + 8,
+                            firstLine,
+                            textX,
+                            textY,
                             textColor,
                             true
                     );
+                    if (truncated) {
+                        graphics.text(
+                                client.font,
+                                "…",
+                                textX + client.font.width(firstLine),
+                                textY,
+                                textColor,
+                                true
+                        );
+                    }
                 }
+
+                // Show the decoded input level for every participant, not just
+                // the local player. Remote levels are measured from Opus frames.
+                drawMiniMeter(
+                        graphics,
+                        x + panelWidth - 31,
+                        y + rowHeight / 2 - 3,
+                        22,
+                        6,
+                        speaker.inputLevel(),
+                        opacity
+                );
             }
 
-            // Show the decoded input level for every participant, not just
-            // the local player. Remote levels are measured from their Opus
-            // frames by AudioPlayback.
-            drawMiniMeter(
-                    graphics,
-                    x + panelWidth - 31,
-                    y + 9,
-                    22,
-                    6,
-                    speaker.inputLevel(),
-                    opacity
-            );
-
-            y += ROW_HEIGHT + ROW_GAP;
+            y += rowHeight + ROW_GAP;
         }
     }
 
