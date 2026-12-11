@@ -9,5 +9,5 @@
   "injectors": {
     "defaultRequire": 1
   },
-  "refmap": "justvoice.refmap.json"
+  "refmap": "client-justvoice.refmap.json"
 }
