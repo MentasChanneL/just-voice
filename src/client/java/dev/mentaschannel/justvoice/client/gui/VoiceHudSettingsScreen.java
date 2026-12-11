@@ -32,7 +32,7 @@ public final class VoiceHudSettingsScreen extends Screen {
         int left = (width - buttonWidth) / 2;
         int y = 92;
 
-        addRenderableWidget(new AbstractSliderButton(
+        AbstractSliderButton widthSlider = new AbstractSliderButton(
                 left, y, buttonWidth, 20,
                 Component.empty(),
                 (settings.hudWidth() - MIN_WIDTH) / (double) (MAX_WIDTH - MIN_WIDTH)
@@ -54,7 +54,9 @@ public final class VoiceHudSettingsScreen extends Screen {
                 ));
                 updateMessage();
             }
-        });
+        };
+        widthSlider.active = settings.hudShowNames();
+        addRenderableWidget(widthSlider);
         y += 42;
 
         addRenderableWidget(new AbstractSliderButton(
@@ -88,6 +90,7 @@ public final class VoiceHudSettingsScreen extends Screen {
         addRenderableWidget(Button.builder(showNamesLabel(), button -> {
                     settings.setHudShowNames(!settings.hudShowNames());
                     button.setMessage(showNamesLabel());
+                    widthSlider.active = settings.hudShowNames();
                 })
                 .bounds(left, y, buttonWidth, 20)
                 .build());
