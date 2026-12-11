@@ -102,7 +102,7 @@ public final class SpeakerHudRenderer {
                     withOpacity(speaker.color(), opacity)
             );
 
-            PlayerSkin skin = resolvePlayerSkin(client, speaker.name());
+            PlayerSkin skin = resolvePlayerSkin(client, speaker.skinName());
             PlayerFaceExtractor.extractRenderState(
                     graphics,
                     skin,
