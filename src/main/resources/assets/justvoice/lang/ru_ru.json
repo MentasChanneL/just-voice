@@ -94,5 +94,14 @@
   "screen.justvoice.group_levels": "Иконка и уровни",
   "screen.justvoice.device_button_tooltip": "Нажми, чтобы выбрать аудиоустройство.",
   "screen.justvoice.pause_button": "Голосовой чат",
-  "screen.justvoice.open_settings": "Настройки голосового чата"
+  "screen.justvoice.open_settings": "Настройки голосового чата",
+  "screen.justvoice.hud_settings": "Настройки плашки говорящих",
+  "screen.justvoice.hud_title": "Настройка плашки говорящих",
+  "screen.justvoice.hud_description": "Размер и отображение списка активных говорящих",
+  "screen.justvoice.hud_width": "Макс. ширина плашки (с никами): %s px",
+  "screen.justvoice.hud_row_height": "Высота строки / размер головы: %s px",
+  "screen.justvoice.hud_names_on": "Ники: показывать",
+  "screen.justvoice.hud_names_off": "Ники: скрыть (только головы)",
+  "screen.justvoice.hud_reset": "Сбросить настройки плашки",
+  "screen.justvoice.hud_height_hint": "Высота строки также меняет размер головы."
 }
