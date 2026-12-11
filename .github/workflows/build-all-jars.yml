@@ -1,0 +1,111 @@
+name: Build all Just Voice JARs
+
+on:
+  push:
+    branches:
+      - automation/build-all-jars-2026-12-11
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build ${{ matrix.minecraft }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - ref: fix/client-close-on-world-instance-change
+            minecraft: mc-26.4
+            java: "25"
+            gradle: "9.8.2"
+          - ref: port/mc-26.3-fabric
+            minecraft: mc-26.3
+            java: "25"
+            gradle: "9.8.2"
+          - ref: port/mc-26.2-fabric
+            minecraft: mc-26.2
+            java: "25"
+            gradle: "9.5.1"
+          - ref: port/mc-26.1-fabric
+            minecraft: mc-26.1
+            java: "25"
+            gradle: "9.4.0"
+          - ref: port/mc-1.21.11-fabric
+            minecraft: mc-1.21.11
+            java: "21"
+            gradle: "9.2.1"
+          - ref: port/mc-1.21.10-fabric
+            minecraft: mc-1.21.10
+            java: "21"
+            gradle: "8.14.3"
+          - ref: port/mc-1.21.9-fabric
+            minecraft: mc-1.21.9
+            java: "21"
+            gradle: "8.14.3"
+          - ref: port/mc-1.21.8-fabric
+            minecraft: mc-1.21.8
+            java: "21"
+            gradle: "8.12"
+          - ref: port/mc-1.21.7-fabric
+            minecraft: mc-1.21.7
+            java: "21"
+            gradle: "8.12"
+          - ref: port/mc-1.21.6-26.3-fabric
+            minecraft: mc-1.21.6
+            java: "21"
+            gradle: "8.12"
+
+    steps:
+      - name: Check out target version
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ matrix.ref }}
+
+      - name: Set up Java ${{ matrix.java }}
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: ${{ matrix.java }}
+
+      - name: Set up Gradle ${{ matrix.gradle }}
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          gradle-version: ${{ matrix.gradle }}
+
+      - name: Build mod
+        run: gradle --no-daemon build
+
+      - name: Upload mod JAR
+        uses: actions/upload-artifact@v4
+        with:
+          name: just-voice-${{ matrix.minecraft }}
+          path: |
+            build/libs/just-voice-*.jar
+            !build/libs/*-sources.jar
+          if-no-files-found: error
+          retention-days: 7
+
+  collect:
+    name: Collect all version JARs
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download version JARs
+        uses: actions/download-artifact@v4
+        with:
+          pattern: just-voice-*
+          path: all-jars
+          merge-multiple: true
+
+      - name: List compiled JARs
+        run: find all-jars -maxdepth 1 -type f -name '*.jar' -printf '%f\n' | sort
+
+      - name: Upload combined archive
+        uses: actions/upload-artifact@v4
+        with:
+          name: just-voice-all-versions
+          path: all-jars/*.jar
+          if-no-files-found: error
+          retention-days: 7
