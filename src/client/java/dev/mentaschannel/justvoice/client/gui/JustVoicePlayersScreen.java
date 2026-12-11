@@ -4,6 +4,7 @@ import dev.mentaschannel.justvoice.JustVoiceClient;
 import dev.mentaschannel.justvoice.voice.VoicePeerProfile;
 import dev.mentaschannel.justvoice.voice.VoiceSessionManager;
 import dev.mentaschannel.justvoice.voice.VoiceSettings;
+import dev.mentaschannel.justvoice.client.text.MiniMessageText;
 
 import net.minecraft.client.gui.components.AbstractSliderButton;
 import net.minecraft.client.gui.components.Button;
@@ -17,6 +18,7 @@ import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.client.resources.DefaultPlayerSkin;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
+import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.entity.player.PlayerSkin;
 
 import java.util.ArrayList;
@@ -235,8 +237,10 @@ public final class JustVoicePlayersScreen extends Screen {
                     18,
                     0xFFFFFFFF
             );
-            String name = font.plainSubstrByWidth(profile.visibleName(), 72);
-            graphics.text(font, name, left + 30, y + 12, color, true);
+            List<FormattedCharSequence> nameLines = font.split(MiniMessageText.parse(profile.visibleName()), 72);
+            if (!nameLines.isEmpty()) {
+                graphics.text(font, nameLines.getFirst(), left + 30, y + 12, color, true);
+            }
         }
 
         for (MuteControl control : muteControls) {
