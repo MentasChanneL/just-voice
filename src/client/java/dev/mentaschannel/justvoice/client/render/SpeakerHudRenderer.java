@@ -102,7 +102,7 @@ public final class SpeakerHudRenderer {
             panelWidth = avatarSize + 8;
         }
         boolean sideMeter = showVoiceMeter && showNames && showSkin
-                && panelWidth >= avatarSize + 60;
+                && panelWidth >= avatarSize + 64;
 
         int x = guiWidth - margin - panelWidth;
         int y = guiHeight - 34 - speakers.size() * (rowHeight + ROW_GAP);
