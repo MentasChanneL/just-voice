@@ -21,6 +21,12 @@ public final class VoiceSettings {
     private static final String FILE_NAME = "just-voice-audio.properties";
     private static final float MIN_GAIN = 0.5f;
     private static final float MAX_GAIN = 3.0f;
+    private static final int DEFAULT_HUD_WIDTH = 168;
+    private static final int MIN_HUD_WIDTH = 140;
+    private static final int MAX_HUD_WIDTH = 300;
+    private static final int DEFAULT_HUD_ROW_HEIGHT = 24;
+    private static final int MIN_HUD_ROW_HEIGHT = 24;
+    private static final int MAX_HUD_ROW_HEIGHT = 40;
 
     private final Path configDirectory;
     private final Path file;
@@ -33,6 +39,9 @@ public final class VoiceSettings {
     private float masterVolume = 1.0f;
     private String microphoneIcon = "v2";
     private String pushToTalkMode = "hold";
+    private int hudWidth = DEFAULT_HUD_WIDTH;
+    private int hudRowHeight = DEFAULT_HUD_ROW_HEIGHT;
+    private boolean hudShowNames = true;
 
     private VoiceSettings(Path configDirectory) {
         this.configDirectory = configDirectory;
@@ -60,6 +69,19 @@ public final class VoiceSettings {
         settings.masterVolume = parseFloat(settings.properties.getProperty("master-volume"), 1.0f, 0.0f, 2.0f);
         settings.microphoneIcon = sanitizeMicrophoneIcon(settings.properties.getProperty("microphone-icon", "v2"));
         settings.pushToTalkMode = sanitizePushToTalkMode(settings.properties.getProperty("push-to-talk-mode", "hold"));
+        settings.hudWidth = parseInt(
+                settings.properties.getProperty("hud-width"),
+                DEFAULT_HUD_WIDTH,
+                MIN_HUD_WIDTH,
+                MAX_HUD_WIDTH
+        );
+        settings.hudRowHeight = parseInt(
+                settings.properties.getProperty("hud-row-height"),
+                DEFAULT_HUD_ROW_HEIGHT,
+                MIN_HUD_ROW_HEIGHT,
+                MAX_HUD_ROW_HEIGHT
+        );
+        settings.hudShowNames = Boolean.parseBoolean(settings.properties.getProperty("hud-show-names", "true"));
         return settings;
     }
 
@@ -67,6 +89,14 @@ public final class VoiceSettings {
         try {
             float value = Float.parseFloat(raw);
             return Float.isFinite(value) ? Math.max(minimum, Math.min(maximum, value)) : fallback;
+        } catch (RuntimeException exception) {
+            return fallback;
+        }
+    }
+
+    private static int parseInt(String raw, int fallback, int minimum, int maximum) {
+        try {
+            return Math.max(minimum, Math.min(maximum, Integer.parseInt(raw)));
         } catch (RuntimeException exception) {
             return fallback;
         }
@@ -143,6 +173,40 @@ public final class VoiceSettings {
 
     public synchronized boolean isTogglePushToTalk() {
         return "toggle".equals(pushToTalkMode);
+    }
+
+    public synchronized int hudWidth() {
+        return hudWidth;
+    }
+
+    public synchronized void setHudWidth(int hudWidth) {
+        this.hudWidth = Math.max(MIN_HUD_WIDTH, Math.min(MAX_HUD_WIDTH, hudWidth));
+        save();
+    }
+
+    public synchronized int hudRowHeight() {
+        return hudRowHeight;
+    }
+
+    public synchronized void setHudRowHeight(int hudRowHeight) {
+        this.hudRowHeight = Math.max(MIN_HUD_ROW_HEIGHT, Math.min(MAX_HUD_ROW_HEIGHT, hudRowHeight));
+        save();
+    }
+
+    public synchronized boolean hudShowNames() {
+        return hudShowNames;
+    }
+
+    public synchronized void setHudShowNames(boolean hudShowNames) {
+        this.hudShowNames = hudShowNames;
+        save();
+    }
+
+    public synchronized void resetHudSettings() {
+        hudWidth = DEFAULT_HUD_WIDTH;
+        hudRowHeight = DEFAULT_HUD_ROW_HEIGHT;
+        hudShowNames = true;
+        save();
     }
 
     public synchronized void setPushToTalkMode(String mode) {
@@ -254,6 +318,9 @@ public final class VoiceSettings {
         properties.setProperty("master-volume", Float.toString(masterVolume));
         properties.setProperty("microphone-icon", microphoneIcon);
         properties.setProperty("push-to-talk-mode", pushToTalkMode);
+        properties.setProperty("hud-width", Integer.toString(hudWidth));
+        properties.setProperty("hud-row-height", Integer.toString(hudRowHeight));
+        properties.setProperty("hud-show-names", Boolean.toString(hudShowNames));
         try {
             Files.createDirectories(file.getParent());
             try (Writer writer = Files.newBufferedWriter(file)) {
