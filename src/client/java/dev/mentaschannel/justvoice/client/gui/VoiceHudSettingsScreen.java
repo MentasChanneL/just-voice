@@ -12,10 +12,10 @@ import net.minecraft.network.chat.Component;
 
 /** Layout preferences for the active-speaker HUD. */
 public final class VoiceHudSettingsScreen extends Screen {
-    private static final int MIN_WIDTH = 140;
+    private static final int MIN_WIDTH = 16;
     private static final int MAX_WIDTH = 300;
     private static final int MIN_ROW_HEIGHT = 24;
-    private static final int MAX_ROW_HEIGHT = 40;
+    private static final int MAX_ROW_HEIGHT = 64;
 
     private final Screen parent;
     private final VoiceSettings settings;
@@ -96,6 +96,14 @@ public final class VoiceHudSettingsScreen extends Screen {
                 .build());
         y += 28;
 
+        addRenderableWidget(Button.builder(hudMeterLabel(), button -> {
+                    settings.setHudShowVoiceMeter(!settings.hudShowsVoiceMeter());
+                    button.setMessage(hudMeterLabel());
+                })
+                .bounds(left, y, buttonWidth, 20)
+                .build());
+        y += 28;
+
         addRenderableWidget(Button.builder(
                         Component.translatable("screen.justvoice.hud_reset"),
                         button -> {
@@ -126,6 +134,13 @@ public final class VoiceHudSettingsScreen extends Screen {
             default -> "screen.justvoice.hud_style_both";
         };
         return Component.translatable("screen.justvoice.hud_style", Component.translatable(key));
+    }
+
+    private Component hudMeterLabel() {
+        String key = settings.hudShowsVoiceMeter()
+                ? "screen.justvoice.hud_meter_on"
+                : "screen.justvoice.hud_meter_off";
+        return Component.translatable("screen.justvoice.hud_meter", Component.translatable(key));
     }
 
     @Override
