@@ -103,5 +103,9 @@
   "screen.justvoice.hud_names_on": "Names: shown",
   "screen.justvoice.hud_names_off": "Names: hidden (heads only)",
   "screen.justvoice.hud_reset": "Reset HUD settings",
-  "screen.justvoice.hud_height_hint": "Row height also changes player head size."
+  "screen.justvoice.hud_height_hint": "Row height also changes player head size.",
+  "screen.justvoice.hud_style": "HUD style: %s",
+  "screen.justvoice.hud_style_both": "Name and skin",
+  "screen.justvoice.hud_style_name": "Name only",
+  "screen.justvoice.hud_style_skin": "Skin only"
 }
