@@ -94,5 +94,14 @@
   "screen.justvoice.group_levels": "Icon & levels",
   "screen.justvoice.device_button_tooltip": "Click to choose an audio device.",
   "screen.justvoice.pause_button": "Voice chat",
-  "screen.justvoice.open_settings": "Voice chat settings"
+  "screen.justvoice.open_settings": "Voice chat settings",
+  "screen.justvoice.hud_settings": "Speaker HUD settings",
+  "screen.justvoice.hud_title": "Speaker HUD layout",
+  "screen.justvoice.hud_description": "Size and appearance of the active speaker list",
+  "screen.justvoice.hud_width": "Maximum panel width (with names): %s px",
+  "screen.justvoice.hud_row_height": "Row height / head size: %s px",
+  "screen.justvoice.hud_names_on": "Names: shown",
+  "screen.justvoice.hud_names_off": "Names: hidden (heads only)",
+  "screen.justvoice.hud_reset": "Reset HUD settings",
+  "screen.justvoice.hud_height_hint": "Row height also changes player head size."
 }
