@@ -22,11 +22,11 @@ public final class VoiceSettings {
     private static final float MIN_GAIN = 0.5f;
     private static final float MAX_GAIN = 3.0f;
     private static final int DEFAULT_HUD_WIDTH = 168;
-    private static final int MIN_HUD_WIDTH = 140;
+    private static final int MIN_HUD_WIDTH = 16;
     private static final int MAX_HUD_WIDTH = 300;
     private static final int DEFAULT_HUD_ROW_HEIGHT = 24;
     private static final int MIN_HUD_ROW_HEIGHT = 24;
-    private static final int MAX_HUD_ROW_HEIGHT = 40;
+    private static final int MAX_HUD_ROW_HEIGHT = 64;
     public static final String HUD_STYLE_BOTH = "both";
     public static final String HUD_STYLE_NAME_ONLY = "name";
     public static final String HUD_STYLE_SKIN_ONLY = "skin";
@@ -45,6 +45,7 @@ public final class VoiceSettings {
     private int hudWidth = DEFAULT_HUD_WIDTH;
     private int hudRowHeight = DEFAULT_HUD_ROW_HEIGHT;
     private String hudStyle = HUD_STYLE_BOTH;
+    private boolean hudShowVoiceMeter = true;
 
     private VoiceSettings(Path configDirectory) {
         this.configDirectory = configDirectory;
@@ -93,6 +94,12 @@ public final class VoiceSettings {
         } else {
             settings.hudStyle = sanitizeHudStyle(savedHudStyle);
         }
+        settings.hudShowVoiceMeter = Boolean.parseBoolean(
+                settings.properties.getProperty(
+                        "hud-show-voice-meter",
+                        Boolean.toString(HUD_STYLE_BOTH.equals(settings.hudStyle))
+                )
+        );
         return settings;
     }
 
@@ -231,10 +238,20 @@ public final class VoiceSettings {
         return !HUD_STYLE_NAME_ONLY.equals(hudStyle);
     }
 
+    public synchronized boolean hudShowsVoiceMeter() {
+        return hudShowVoiceMeter;
+    }
+
+    public synchronized void setHudShowVoiceMeter(boolean show) {
+        this.hudShowVoiceMeter = show;
+        save();
+    }
+
     public synchronized void resetHudSettings() {
         hudWidth = DEFAULT_HUD_WIDTH;
         hudRowHeight = DEFAULT_HUD_ROW_HEIGHT;
         hudStyle = HUD_STYLE_BOTH;
+        hudShowVoiceMeter = true;
         save();
     }
 
@@ -350,6 +367,7 @@ public final class VoiceSettings {
         properties.setProperty("hud-width", Integer.toString(hudWidth));
         properties.setProperty("hud-row-height", Integer.toString(hudRowHeight));
         properties.setProperty("hud-style", hudStyle);
+        properties.setProperty("hud-show-voice-meter", Boolean.toString(hudShowVoiceMeter));
         properties.remove("hud-show-names");
         try {
             Files.createDirectories(file.getParent());
