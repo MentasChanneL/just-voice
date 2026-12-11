@@ -70,7 +70,8 @@ public final class SpeakerHudRenderer {
         int guiHeight = graphics.guiHeight();
         int margin = 8;
         var settings = JustVoiceClient.getVoiceSettings();
-        boolean showNames = settings.hudShowNames();
+        boolean showNames = settings.hudShowsNames();
+        boolean showSkin = settings.hudShowsSkin();
         int rowHeight = settings.hudRowHeight();
         int avatarSize = Math.min(rowHeight - 8, 32);
 
@@ -83,9 +84,10 @@ public final class SpeakerHudRenderer {
                         client.font.width(MiniMessageText.parse(speaker.name()))
                 );
             }
+            int horizontalExtras = showSkin ? avatarSize + 54 : 52;
             panelWidth = Math.max(
                     140,
-                    Math.min(settings.hudWidth(), maxTextWidth + avatarSize + 54)
+                    Math.min(settings.hudWidth(), maxTextWidth + horizontalExtras)
             );
         } else {
             // Compact avatar-only mode: each speaker gets a small square tile.
@@ -120,20 +122,24 @@ public final class SpeakerHudRenderer {
                     withOpacity(speaker.color(), opacity)
             );
 
-            PlayerSkin skin = resolvePlayerSkin(client, speaker.skinName());
-            PlayerFaceExtractor.extractRenderState(
-                    graphics,
-                    skin,
-                    showNames ? x + 4 : x + (panelWidth - avatarSize) / 2,
-                    y + (rowHeight - avatarSize) / 2,
-                    avatarSize,
-                    withOpacity(0xFFFFFFFF, opacity)
-            );
+            if (showSkin) {
+                PlayerSkin skin = resolvePlayerSkin(client, speaker.skinName());
+                PlayerFaceExtractor.extractRenderState(
+                        graphics,
+                        skin,
+                        showNames ? x + 4 : x + (panelWidth - avatarSize) / 2,
+                        y + (rowHeight - avatarSize) / 2,
+                        avatarSize,
+                        withOpacity(0xFFFFFFFF, opacity)
+                );
+            }
 
             if (showNames) {
                 Component label = MiniMessageText.parse(speaker.name());
-                int textX = x + avatarSize + 10;
-                int maxNameWidth = panelWidth - avatarSize - 50;
+                int textX = showSkin ? x + avatarSize + 10 : x + 8;
+                int maxNameWidth = showSkin
+                        ? panelWidth - avatarSize - 50
+                        : panelWidth - 48;
                 boolean truncated = client.font.width(label) > maxNameWidth;
                 int ellipsisWidth = client.font.width("…");
                 int renderNameWidth = truncated
