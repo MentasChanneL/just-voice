@@ -72,8 +72,9 @@ public final class SpeakerHudRenderer {
         var settings = JustVoiceClient.getVoiceSettings();
         boolean showNames = settings.hudShowsNames();
         boolean showSkin = settings.hudShowsSkin();
+        boolean showVoiceMeter = settings.hudShowsVoiceMeter();
         int rowHeight = settings.hudRowHeight();
-        int avatarSize = Math.min(rowHeight - 8, 32);
+        int avatarSize = rowHeight - 8;
 
         int panelWidth;
         if (showNames) {
@@ -84,15 +85,24 @@ public final class SpeakerHudRenderer {
                         client.font.width(MiniMessageText.parse(speaker.name()))
                 );
             }
-            int horizontalExtras = showSkin ? avatarSize + 54 : 16;
+            int horizontalExtras = showSkin
+                    ? avatarSize + (showVoiceMeter ? 54 : 20)
+                    : 16;
+            // Keep enough room for the head and a little text even when the
+            // configured maximum width is set to the compact 16 px minimum.
+            int minimumPanelWidth = showSkin
+                    ? avatarSize + (showVoiceMeter ? 24 : 20)
+                    : 16;
             panelWidth = Math.max(
-                    140,
+                    minimumPanelWidth,
                     Math.min(settings.hudWidth(), maxTextWidth + horizontalExtras)
             );
         } else {
             // Compact avatar-only mode: each speaker gets a small square tile.
             panelWidth = avatarSize + 8;
         }
+        boolean sideMeter = showVoiceMeter && showNames && showSkin
+                && panelWidth >= avatarSize + 52;
 
         int x = guiWidth - margin - panelWidth;
         int y = guiHeight - 34 - speakers.size() * (rowHeight + ROW_GAP);
@@ -136,49 +146,64 @@ public final class SpeakerHudRenderer {
 
             if (showNames) {
                 Component label = MiniMessageText.parse(speaker.name());
-                int textX = showSkin ? x + avatarSize + 10 : x + 8;
+                int textX = showSkin ? x + avatarSize + 8 : x + 4;
                 int maxNameWidth = showSkin
-                        ? panelWidth - avatarSize - 50
-                        : panelWidth - 16;
-                boolean truncated = client.font.width(label) > maxNameWidth;
-                int ellipsisWidth = client.font.width("…");
-                int renderNameWidth = truncated
-                        ? Math.max(1, maxNameWidth - ellipsisWidth)
-                        : maxNameWidth;
-                List<FormattedCharSequence> labelLines = client.font.split(label, renderNameWidth);
-                if (!labelLines.isEmpty()) {
-                    FormattedCharSequence firstLine = labelLines.getFirst();
-                    int textColor = withOpacity(TEXT_COLOR, opacity);
-                    int textY = y + (rowHeight - 9) / 2;
-                    graphics.text(
-                            client.font,
-                            firstLine,
-                            textX,
-                            textY,
-                            textColor,
-                            true
-                    );
-                    if (truncated) {
+                        ? panelWidth - avatarSize - (sideMeter ? 50 : 12)
+                        : panelWidth - 8;
+                if (maxNameWidth > 0) {
+                    boolean truncated = client.font.width(label) > maxNameWidth;
+                    int ellipsisWidth = client.font.width("…");
+                    int renderNameWidth = truncated
+                            ? Math.max(1, maxNameWidth - ellipsisWidth)
+                            : maxNameWidth;
+                    List<FormattedCharSequence> labelLines = client.font.split(label, renderNameWidth);
+                    if (!labelLines.isEmpty()) {
+                        FormattedCharSequence firstLine = labelLines.getFirst();
+                        int textColor = withOpacity(TEXT_COLOR, opacity);
+                        int textY = y + (rowHeight - 9) / 2;
                         graphics.text(
                                 client.font,
-                                "…",
-                                textX + client.font.width(firstLine),
+                                firstLine,
+                                textX,
                                 textY,
                                 textColor,
                                 true
                         );
+                        if (truncated) {
+                            graphics.text(
+                                    client.font,
+                                    "…",
+                                    textX + client.font.width(firstLine),
+                                    textY,
+                                    textColor,
+                                    true
+                            );
+                        }
                     }
                 }
+            }
 
-                if (showSkin) {
-                    // Show the decoded input level for every participant, not just
-                    // the local player. Remote levels are measured from Opus frames.
+            if (showVoiceMeter) {
+                // In the full layout, keep the short meter beside the name.
+                // Compact layouts use a thin footer so the meter remains
+                // independently configurable without stealing the text area.
+                if (sideMeter) {
                     drawMiniMeter(
                             graphics,
                             x + panelWidth - 31,
                             y + rowHeight / 2 - 3,
                             22,
                             6,
+                            speaker.inputLevel(),
+                            opacity
+                    );
+                } else {
+                    drawMiniMeter(
+                            graphics,
+                            x + 4,
+                            y + rowHeight - 4,
+                            Math.max(1, panelWidth - 8),
+                            2,
                             speaker.inputLevel(),
                             opacity
                     );
