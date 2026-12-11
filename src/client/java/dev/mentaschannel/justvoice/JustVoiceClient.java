@@ -17,6 +17,7 @@ import dev.mentaschannel.justvoice.voice.VoiceSettings;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandManager;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientWorldEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
@@ -26,6 +27,7 @@ import net.fabricmc.fabric.api.client.screen.v1.Screens;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;
@@ -64,6 +66,8 @@ public final class JustVoiceClient implements ClientModInitializer {
     private boolean pendingSettingsOpen;
     private boolean pendingPlayersOpen;
     private static volatile boolean togglePushToTalkDown;
+    private long observedWorldSeed;
+    private boolean hasObservedWorldSeed;
 
     @Override
     public void onInitializeClient() {
@@ -160,7 +164,10 @@ public final class JustVoiceClient implements ClientModInitializer {
             sessionManager.tick();
         });
 
+        ClientWorldEvents.AFTER_CLIENT_WORLD_CHANGE.register((_, level) -> observeClientWorld(level));
+
         ClientPlayConnectionEvents.DISCONNECT.register((handler, clientConnection) -> {
+            hasObservedWorldSeed = false;
             resetPushToTalkToggle();
             PlayerSkinCache.clear();
             if (sessionManager != null) {
@@ -169,6 +176,28 @@ public final class JustVoiceClient implements ClientModInitializer {
         });
 
         LOGGER.info("Just Voice client initialized");
+    }
+
+    /**
+     * Detects a switch to another world instance even when the Minecraft play
+     * connection is reused. Dimension travel within one world keeps the same
+     * world seed; a separately loaded world instance should have a different seed.
+     */
+    private void observeClientWorld(ClientLevel level) {
+        if (level == null) {
+            hasObservedWorldSeed = false;
+            return;
+        }
+
+        long currentSeed = level.getSeed();
+        if (hasObservedWorldSeed && currentSeed != observedWorldSeed) {
+            LOGGER.info("Detected a new Minecraft world instance; closing the previous Just Voice session.");
+            resetPushToTalkToggle();
+            sessionManager.closeSilently();
+        }
+
+        observedWorldSeed = currentSeed;
+        hasObservedWorldSeed = true;
     }
 
     /**
