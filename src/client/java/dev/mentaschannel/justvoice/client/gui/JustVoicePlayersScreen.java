@@ -235,7 +235,7 @@ public final class JustVoicePlayersScreen extends Screen {
                     18,
                     0xFFFFFFFF
             );
-            String name = font.plainSubstrByWidth(profile.name(), 72);
+            String name = font.plainSubstrByWidth(profile.visibleName(), 72);
             graphics.text(font, name, left + 30, y + 12, color, true);
         }
 
