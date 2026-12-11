@@ -219,6 +219,13 @@ public final class JustVoiceConfigScreen extends Screen {
                         button -> Minecraft.getInstance().gui.setScreen(new JustVoicePlayersScreen(this, 0))
                 )
                 .bounds(left, y, buttonWidth, 22).build());
+        y += 28;
+
+        addRenderableWidget(Button.builder(
+                        Component.translatable("screen.justvoice.hud_settings"),
+                        button -> Minecraft.getInstance().gui.setScreen(new VoiceHudSettingsScreen(this))
+                )
+                .bounds(left, y, buttonWidth, 22).build());
         y += 30;
 
         addRenderableWidget(Button.builder(Component.translatable("gui.done"), button -> onClose())
@@ -390,6 +397,12 @@ public final class JustVoiceConfigScreen extends Screen {
                         button -> Minecraft.getInstance().gui.setScreen(new JustVoicePlayersScreen(this, 0))
                 )
                 .bounds(secondaryLeft, sliderY + 58, secondaryWidth, 22).build());
+
+        addRenderableWidget(Button.builder(
+                        Component.translatable("screen.justvoice.hud_settings"),
+                        button -> Minecraft.getInstance().gui.setScreen(new VoiceHudSettingsScreen(this))
+                )
+                .bounds(secondaryLeft, sliderY + 86, secondaryWidth, 22).build());
 
         addRenderableWidget(Button.builder(Component.translatable("gui.done"), button -> onClose())
                 .bounds(width / 2 - 100, height - 28, 200, 20).build());
