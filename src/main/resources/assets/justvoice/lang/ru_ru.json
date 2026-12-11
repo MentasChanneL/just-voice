@@ -103,5 +103,9 @@
   "screen.justvoice.hud_names_on": "Ники: показывать",
   "screen.justvoice.hud_names_off": "Ники: скрыть (только головы)",
   "screen.justvoice.hud_reset": "Сбросить настройки плашки",
-  "screen.justvoice.hud_height_hint": "Высота строки также меняет размер головы."
+  "screen.justvoice.hud_height_hint": "Высота строки также меняет размер головы.",
+  "screen.justvoice.hud_style": "Стиль плашки: %s",
+  "screen.justvoice.hud_style_both": "Ник и скин",
+  "screen.justvoice.hud_style_name": "Только ник",
+  "screen.justvoice.hud_style_skin": "Только скин"
 }
