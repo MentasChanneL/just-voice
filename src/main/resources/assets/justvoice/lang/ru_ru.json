@@ -110,5 +110,8 @@
   "screen.justvoice.hud_style_skin": "Только скин",
   "screen.justvoice.hud_meter": "Индикатор громкости: %s",
   "screen.justvoice.hud_meter_on": "Вкл",
-  "screen.justvoice.hud_meter_off": "Выкл"
+  "screen.justvoice.hud_meter_off": "Выкл",
+  "screen.justvoice.hud_meter_position": "Положение индикатора: %s",
+  "screen.justvoice.hud_meter_position_auto": "Автоматически",
+  "screen.justvoice.hud_meter_position_below": "Всегда снизу на всю ширину"
 }
