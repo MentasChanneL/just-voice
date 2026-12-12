@@ -66,8 +66,6 @@ public final class JustVoiceChat {
     }
 
     private static MutableComponent icon() {
-        return Component.literal("0").setStyle(Style.EMPTY.withFont(new FontDescription.Resource(
-                ResourceLocation.fromNamespaceAndPath("justvoice", "icons")
-        )));
+        return Component.literal("0").setStyle(Style.EMPTY.withFont(ResourceLocation.fromNamespaceAndPath("justvoice", "icons")));
     }
 }
