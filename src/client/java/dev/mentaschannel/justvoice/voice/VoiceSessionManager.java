@@ -1,6 +1,7 @@
 package dev.mentaschannel.justvoice.voice;
 
 import dev.mentaschannel.justvoice.JustVoiceChat;
+import dev.mentaschannel.justvoice.client.text.MiniMessageText;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
