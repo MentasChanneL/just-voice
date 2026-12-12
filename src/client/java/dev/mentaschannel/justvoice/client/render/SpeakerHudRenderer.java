@@ -293,7 +293,7 @@ public final class SpeakerHudRenderer {
         int tint = manager.isMicrophoneActive() ? 0xFFFFFFFF : 0x66FFFFFF;
 
         graphics.blit(
-                GuiPipeline.TEXTURED,
+                RenderPipelines.GUI_TEXTURED,
                 microphoneTexture,
                 drawX,
                 drawY,
