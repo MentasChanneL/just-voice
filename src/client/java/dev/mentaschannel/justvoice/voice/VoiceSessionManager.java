@@ -249,6 +249,7 @@ public final class VoiceSessionManager {
 
         if (previous == null) {
             if (updated.muted()) {
+                lastVoiceAtNanos.remove(updated.peerId());
                 JustVoiceChat.warn("message.justvoice.server_muted");
             }
             return;
@@ -258,6 +259,7 @@ public final class VoiceSessionManager {
             return;
         }
         if (updated.muted()) {
+            lastVoiceAtNanos.remove(updated.peerId());
             JustVoiceChat.warn("message.justvoice.server_muted");
         } else {
             JustVoiceChat.successfully("message.justvoice.server_unmuted");
@@ -333,7 +335,7 @@ public final class VoiceSessionManager {
         QuicVoiceClient current = connection.get();
         if (current == null) return;
         current.sendVoice(frame);
-        if (current.isTransmittingVoice() && microphoneLevel >= 0.03f)
+        if (!isServerMuted() && current.isTransmittingVoice() && microphoneLevel >= 0.03f)
             lastVoiceAtNanos.put(current.selfPeerId(), System.nanoTime());
     }
 
@@ -415,7 +417,7 @@ public final class VoiceSessionManager {
                 return;
             }
             VoicePeerProfile profile = peerProfiles.get(peerId);
-            if (profile == null) {
+            if (profile == null || (peerId == selfId && profile.muted())) {
                 return;
             }
             result.add(new SpeakerHudEntry(
@@ -517,6 +519,15 @@ public final class VoiceSessionManager {
 
     public boolean isMicrophoneActive() {
         return settings.isEnabled() && pushToTalkDown && microphone != null && isConnected();
+    }
+
+    public boolean isServerMuted() {
+        QuicVoiceClient current = connection.get();
+        if (current == null || !current.isJoined()) {
+            return false;
+        }
+        VoicePeerProfile selfProfile = peerProfiles.get(current.selfPeerId());
+        return selfProfile != null && selfProfile.muted();
     }
 
     public boolean isEnabled() {
