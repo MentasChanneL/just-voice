@@ -30,7 +30,7 @@ dependencies {
     minecraft "com.mojang:minecraft:${project.minecraft_version}"
     implementation "net.fabricmc:fabric-loader:${project.loader_version}"
     implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
-    include(implementation("net.kyori:adventure-platform-fabric:7.3.0"))
+    include(implementation("net.kyori:adventure-platform-fabric:7.2.0"))
 
     // Mixin is supplied at runtime by Fabric Loader. Minecraft 26.1+
     // is unobfuscated, so Loom handles mixin remapping without a legacy AP.
