@@ -22,7 +22,9 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -41,6 +43,7 @@ import java.util.function.Consumer;
  *   0x08              = ROSTER_BEGIN
  *   0x09 + profile    = ROSTER_ENTRY
  *   0x0A              = ROSTER_END
+ *   0x0B + metadata   = PEER_METADATA (display name and mute state)
  *
  * Voice:
  *   0x10 + sequence + timestamp + Opus = VOICE
@@ -61,6 +64,7 @@ public final class QuicVoiceClient implements AutoCloseable {
     private static final byte OP_ROSTER_BEGIN = 0x08;
     private static final byte OP_ROSTER_ENTRY = 0x09;
     private static final byte OP_ROSTER_END = 0x0A;
+    private static final byte OP_PEER_METADATA = 0x0B;
     private static final byte OP_VOICE = 0x10;
     private static final byte OP_VOICE_RELAY = 0x11;
     private static final byte OP_ERROR = 0x7f;
@@ -72,6 +76,9 @@ public final class QuicVoiceClient implements AutoCloseable {
     private final Consumer<List<VoicePeerProfile>> rosterConsumer;
     private final Consumer<String> errorConsumer;
     private final List<VoicePeerProfile> rosterBuffer = new ArrayList<>();
+    private final Map<Long, VoicePeerProfile> profilesById = new HashMap<>();
+    private final Map<Long, PeerMetadata> pendingMetadata = new HashMap<>();
+    private boolean receivingRoster;
     private final CountDownLatch joinedLatch = new CountDownLatch(1);
     private final AtomicInteger sequence = new AtomicInteger();
 
@@ -333,7 +340,15 @@ public final class QuicVoiceClient implements AutoCloseable {
         }
 
         if (opcode == OP_ROSTER_BEGIN && data.length == 1) {
+            receivingRoster = true;
             rosterBuffer.clear();
+            profilesById.clear();
+            pendingMetadata.clear();
+            return;
+        }
+
+        if (opcode == OP_PEER_METADATA) {
+            handlePeerMetadata(data);
             return;
         }
 
@@ -343,13 +358,18 @@ public final class QuicVoiceClient implements AutoCloseable {
         }
 
         if (opcode == OP_ROSTER_END && data.length == 1) {
+            receivingRoster = false;
             rosterConsumer.accept(List.copyOf(rosterBuffer));
             rosterBuffer.clear();
+            pendingMetadata.clear();
             return;
         }
 
         if (opcode == OP_PEER_LEFT && data.length == 1 + PEER_ID_BYTES) {
-            peerLeftConsumer.accept(getLong(data, 1));
+            long peerId = getLong(data, 1);
+            profilesById.remove(peerId);
+            pendingMetadata.remove(peerId);
+            peerLeftConsumer.accept(peerId);
             return;
         }
 
@@ -392,31 +412,61 @@ public final class QuicVoiceClient implements AutoCloseable {
     }
 
     private void handlePeerProfile(byte[] data, boolean liveJoinEvent) {
-        if (data.length < 1 + PEER_ID_BYTES + 1 + 3) {
-            return;
-        }
-
+        if (data.length < 1 + PEER_ID_BYTES + 1 + 3) return;
         int nameLength = data[9] & 0xff;
         int colorOffset = 10 + nameLength;
-        if (nameLength == 0 || colorOffset + 3 != data.length) {
-            return;
-        }
-
+        if (nameLength == 0 || colorOffset + 3 != data.length) return;
         String name = new String(data, 10, nameLength, StandardCharsets.UTF_8);
         if (name.isBlank() || name.length() > 32
-                || name.codePoints().anyMatch(codePoint -> Character.isISOControl(codePoint))) {
-            return;
-        }
-
+                || name.codePoints().anyMatch(Character::isISOControl)) return;
         int color = ((data[colorOffset] & 0xff) << 16)
                 | ((data[colorOffset + 1] & 0xff) << 8)
                 | (data[colorOffset + 2] & 0xff);
-        VoicePeerProfile profile = new VoicePeerProfile(getLong(data, 1), name, color);
-        if (liveJoinEvent) {
-            peerProfileConsumer.accept(profile);
+        long peerId = getLong(data, 1);
+        VoicePeerProfile profile = new VoicePeerProfile(peerId, name, color);
+        PeerMetadata pending = pendingMetadata.remove(peerId);
+        if (pending != null) {
+            profile = profile.withMetadata(pending.displayName(), pending.muted());
         } else {
-            rosterBuffer.add(profile);
+            VoicePeerProfile previous = profilesById.get(peerId);
+            if (previous != null) profile = profile.withMetadata(previous.displayName(), previous.muted());
         }
+        profilesById.put(peerId, profile);
+        if (liveJoinEvent) peerProfileConsumer.accept(profile);
+        else rosterBuffer.add(profile);
+    }
+
+    private void handlePeerMetadata(byte[] data) {
+        if (data.length < 12) return;
+        long peerId = getLong(data, 1);
+        int flags = data[9] & 0xff;
+        int length = ((data[10] & 0xff) << 8) | (data[11] & 0xff);
+        if (length == 0 || length > 256 || 12 + length != data.length) return;
+        String displayName = new String(data, 12, length, StandardCharsets.UTF_8);
+        if (displayName.isBlank()
+                || displayName.codePoints().anyMatch(Character::isISOControl)) return;
+        PeerMetadata metadata = new PeerMetadata(displayName, (flags & 0x01) != 0);
+        VoicePeerProfile existing = profilesById.get(peerId);
+        if (existing == null) {
+            pendingMetadata.put(peerId, metadata);
+            return;
+        }
+        VoicePeerProfile updated = existing.withMetadata(metadata.displayName(), metadata.muted());
+        profilesById.put(peerId, updated);
+        if (receivingRoster) {
+            for (int i = 0; i < rosterBuffer.size(); i++) {
+                if (rosterBuffer.get(i).peerId() == peerId) {
+                    rosterBuffer.set(i, updated);
+                    return;
+                }
+            }
+            pendingMetadata.put(peerId, metadata);
+        } else {
+            peerProfileConsumer.accept(updated);
+        }
+    }
+
+    private record PeerMetadata(String displayName, boolean muted) {
     }
 
     public void requestRoster() {

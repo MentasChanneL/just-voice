@@ -24,16 +24,24 @@ public final class JustVoiceChat {
     }
 
     public static void joined(String name) {
+        joined(Component.literal(name));
+    }
+
+    public static void joined(Component name) {
         send(text("", 0x72D2FF).append(icon()).append(" ").append(lang("message.justvoice.peer_joined", name)));
     }
 
     public static void left(String name) {
+        left(Component.literal(name));
+    }
+
+    public static void left(Component name) {
         send(text("", 0x4A88A5).append(icon()).append(" ").append(lang("message.justvoice.peer_left", name)));
     }
 
     private static void send(Component message) {
         Minecraft client = Minecraft.getInstance();
-        client.execute(() -> client.gui.getChat().addClientSystemMessage(
+        client.execute(() -> client.gui.hud.getChat().addClientSystemMessage(
                 Component.empty().append(message).setStyle(Style.EMPTY.withHoverEvent(new HoverEvent.ShowText(icon().append(text(" ")).append(lang("message.justvoice.is_justvoice_message")))))
         ));
     }
