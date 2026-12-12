@@ -37,16 +37,25 @@ jobs:
             !build/libs/*-sources.jar
           if-no-files-found: error
 
-      - name: Create GitHub release
+      - name: Create or update GitHub release
         if: github.event_name == 'push'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          notes="$(printf '%s\\n' \
-            '- Исправлено отображение плашки в управлении участниками' \
-            '- Добавлена настройка отображения плашки говорящего игрока' \
-            '- Добавлено отображение кастомного имени игрока' \
-            '- Добавлено отображение состояния при муте со стороны бекенда')"
+          tag="1.0.1-26.3"
+          title="v1.0.1 (26.3)"
+          notes="$(cat <<'EOF'
+          - Исправлено отображение плашки в управлении участниками
+          - Добавлена настройка отображения плашки говорящего игрока
+          - Добавлено отображение кастомного имени игрока
+          - Добавлено отображение состояния при муте со стороны бекенда
+          EOF
+          )"
           jar="$(find build/libs -maxdepth 1 -type f -name 'just-voice-*.jar' ! -name '*-sources.jar' ! -name '*-dev.jar' -print -quit)"
           test -n "$jar"
-          gh release create "1.0.1-26.3" "$jar" --title "v1.0.1 (26.3)" --notes "$notes" --target "$GITHUB_SHA"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release upload "$tag" "$jar" --clobber
+            gh release edit "$tag" --title "$title" --notes "$notes"
+          else
+            gh release create "$tag" "$jar" --title "$title" --notes "$notes" --target "$GITHUB_SHA"
+          fi
