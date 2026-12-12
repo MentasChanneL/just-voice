@@ -135,7 +135,7 @@ public final class JustVoicePlayersScreen extends Screen {
         int controlsY = top + ROWS_PER_PAGE * ROW_HEIGHT + 6;
         if (safePage > 0) {
             addRenderableWidget(Button.builder(Component.translatable("screen.justvoice.previous"), button ->
-                            Minecraft.getInstance().gui.setScreen(new JustVoicePlayersScreen(parent, safePage - 1)))
+                            Minecraft.getInstance().setScreen(new JustVoicePlayersScreen(parent, safePage - 1)))
                     .bounds(left, controlsY, 88, 20).build());
         }
 
@@ -143,19 +143,19 @@ public final class JustVoicePlayersScreen extends Screen {
                     if (session != null) {
                         session.requestRoster();
                     }
-                    Minecraft.getInstance().gui.setScreen(new JustVoicePlayersScreen(parent, safePage));
+                    Minecraft.getInstance().setScreen(new JustVoicePlayersScreen(parent, safePage));
                 })
                 .bounds(left + panelWidth / 2 - 45, controlsY, 90, 20).build());
 
         if (safePage + 1 < pageCount) {
             addRenderableWidget(Button.builder(Component.translatable("screen.justvoice.next"), button ->
-                            Minecraft.getInstance().gui.setScreen(new JustVoicePlayersScreen(parent, safePage + 1)))
+                            Minecraft.getInstance().setScreen(new JustVoicePlayersScreen(parent, safePage + 1)))
                     .bounds(left + panelWidth - 88, controlsY, 88, 20).build());
         }
 
         addRenderableWidget(Button.builder(
                         Component.translatable("screen.justvoice.open_settings"),
-                        button -> Minecraft.getInstance().gui.setScreen(new JustVoiceConfigScreen(this))
+                        button -> Minecraft.getInstance().setScreen(new JustVoiceConfigScreen(this))
                 )
                 .bounds(width / 2 - 100, height - 52, 200, 20).build());
 
@@ -279,6 +279,6 @@ public final class JustVoicePlayersScreen extends Screen {
 
     @Override
     public void onClose() {
-        Minecraft.getInstance().gui.setScreen(parent);
+        Minecraft.getInstance().setScreen(parent);
     }
 }
