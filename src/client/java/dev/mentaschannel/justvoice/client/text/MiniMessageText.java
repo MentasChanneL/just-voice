@@ -23,7 +23,6 @@ public final class MiniMessageText {
             .resolver(StandardTags.transition())
             .resolver(StandardTags.font())
             .resolver(StandardTags.newline())
-            .resolver(StandardTags.space())
             .build();
 
     private static final MiniMessage MINI_MESSAGE = MiniMessage.builder()
