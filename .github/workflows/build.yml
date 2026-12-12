@@ -49,4 +49,4 @@ jobs:
             '- Добавлено отображение состояния при муте со стороны бекенда')"
           jar="$(find build/libs -maxdepth 1 -type f -name 'just-voice-*.jar' ! -name '*-sources.jar' ! -name '*-dev.jar' -print -quit)"
           test -n "$jar"
-          gh release create "1.0.1-1.21.7(8)" "$jar" --title "v1.0.1 (1.21.7 - 1.21.8)" --notes "$notes" --target "$GITHUB_SHA"
+          gh release create "1.0.1-1.21.7" "$jar" --title "v1.0.1 (1.21.7 - 1.21.8)" --notes "$notes" --target "$GITHUB_SHA"
