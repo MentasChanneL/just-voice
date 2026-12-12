@@ -30,7 +30,7 @@ public final class VoiceHudSettingsScreen extends Screen {
     protected void init() {
         int buttonWidth = Math.min(320, width - 32);
         int left = (width - buttonWidth) / 2;
-        int y = 92;
+        int y = 82;
 
         AbstractSliderButton widthSlider = new AbstractSliderButton(
                 left, y, buttonWidth, 20,
@@ -57,7 +57,7 @@ public final class VoiceHudSettingsScreen extends Screen {
         };
         widthSlider.active = settings.hudShowsNames();
         addRenderableWidget(widthSlider);
-        y += 42;
+        y += 32;
 
         addRenderableWidget(new AbstractSliderButton(
                 left, y, buttonWidth, 20,
@@ -85,7 +85,7 @@ public final class VoiceHudSettingsScreen extends Screen {
                 updateMessage();
             }
         });
-        y += 42;
+        y += 32;
 
         addRenderableWidget(Button.builder(hudStyleLabel(), button -> {
                     settings.setHudStyle(nextHudStyle(settings.hudStyle()));
@@ -94,7 +94,7 @@ public final class VoiceHudSettingsScreen extends Screen {
                 })
                 .bounds(left, y, buttonWidth, 20)
                 .build());
-        y += 28;
+        y += 26;
 
         addRenderableWidget(Button.builder(hudMeterLabel(), button -> {
                     settings.setHudShowVoiceMeter(!settings.hudShowsVoiceMeter());
@@ -102,7 +102,15 @@ public final class VoiceHudSettingsScreen extends Screen {
                 })
                 .bounds(left, y, buttonWidth, 20)
                 .build());
-        y += 28;
+        y += 26;
+
+        addRenderableWidget(Button.builder(hudMeterPositionLabel(), button -> {
+                    settings.setHudMeterBelow(!settings.hudMeterBelow());
+                    button.setMessage(hudMeterPositionLabel());
+                })
+                .bounds(left, y, buttonWidth, 20)
+                .build());
+        y += 26;
 
         addRenderableWidget(Button.builder(
                         Component.translatable("screen.justvoice.hud_reset"),
@@ -141,6 +149,16 @@ public final class VoiceHudSettingsScreen extends Screen {
                 ? "screen.justvoice.hud_meter_on"
                 : "screen.justvoice.hud_meter_off";
         return Component.translatable("screen.justvoice.hud_meter", Component.translatable(key));
+    }
+
+    private Component hudMeterPositionLabel() {
+        String key = settings.hudMeterBelow()
+                ? "screen.justvoice.hud_meter_position_below"
+                : "screen.justvoice.hud_meter_position_auto";
+        return Component.translatable(
+                "screen.justvoice.hud_meter_position",
+                Component.translatable(key)
+        );
     }
 
     @Override
