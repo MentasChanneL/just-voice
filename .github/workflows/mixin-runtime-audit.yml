@@ -13,17 +13,24 @@ jobs:
     timeout-minutes: 15
     steps:
       - name: Check out source
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Set up Java
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: ${{ (github.ref_name == 'main' || startsWith(github.ref_name, 'port/mc-26.')) && '25' || '21' }}
 
       - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v4
-
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          gradle-version: ${{ github.ref_name == 'main' && '9.8.2'
+            || github.ref_name == 'port/mc-26.3-fabric' && '9.8.2'
+            || github.ref_name == 'port/mc-26.2-fabric' && '9.5.1'
+            || github.ref_name == 'port/mc-26.1-fabric' && '9.4.0'
+            || github.ref_name == 'port/mc-1.21.11-fabric' && '9.2.1'
+            || (github.ref_name == 'port/mc-1.21.9-fabric' || github.ref_name == 'port/mc-1.21.10-fabric') && '8.14.3'
+            || '8.14' }}
       - name: Install virtual display
         run: |
           sudo apt-get update
