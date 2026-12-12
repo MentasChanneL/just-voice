@@ -59,6 +59,9 @@ public final class JustVoiceConfigScreen extends Screen {
     @Override
     protected void init() {
         iconCards.clear();
+        addRenderableWidget(Button.builder(Component.translatable("screen.justvoice.hud_settings"),
+                        button -> Minecraft.getInstance().gui.setScreen(new VoiceHudSettingsScreen(this)))
+                .bounds(width / 2 - 100, 2, 200, 20).build());
         int center = width / 2;
         int buttonWidth = Math.min(360, width - 32);
         int left = center - buttonWidth / 2;

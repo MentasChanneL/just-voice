@@ -1,6 +1,7 @@
 package dev.mentaschannel.justvoice.client.gui;
 
 import dev.mentaschannel.justvoice.JustVoiceClient;
+import dev.mentaschannel.justvoice.client.text.MiniMessageText;
 import dev.mentaschannel.justvoice.voice.VoicePeerProfile;
 import dev.mentaschannel.justvoice.voice.VoiceSessionManager;
 import dev.mentaschannel.justvoice.voice.VoiceSettings;
@@ -15,6 +16,8 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.resources.DefaultPlayerSkin;
+import net.minecraft.locale.Language;
+import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.PlayerSkin;
@@ -186,8 +189,6 @@ public final class JustVoicePlayersScreen extends Screen {
             int mouseY,
             float partialTick
     ) {
-        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
-
         // PEER_PROFILE may update a participant's color while this screen is open.
         // Refresh the displayed profiles without recreating volume and mute controls.
         if (session != null && !players.isEmpty()) {
@@ -199,13 +200,21 @@ public final class JustVoicePlayersScreen extends Screen {
                     .map(previous -> latestProfiles.getOrDefault(previous.peerId(), previous))
                     .toList();
         }
-        graphics.centeredText(font, title, width / 2, 22, 0xFFFFFFFF);
-
         int panelWidth = Math.min(400, width - 24);
         int left = (width - panelWidth) / 2;
         int top = 58;
         int first = Math.min(page, Math.max(0, pageCount - 1)) * ROWS_PER_PAGE;
         int last = Math.min(players.size(), first + ROWS_PER_PAGE);
+
+        for (int index = first; index < last; index++) {
+            VoicePeerProfile profile = players.get(index);
+            int y = top + (index - first) * ROW_HEIGHT;
+            graphics.fill(left, y, left + panelWidth, y + ROW_HEIGHT - 2, 0xA810141D);
+            graphics.outline(left, y, panelWidth, ROW_HEIGHT - 2, profile.argbColor());
+        }
+
+        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+        graphics.centeredText(font, title, width / 2, 22, 0xFFFFFFFF);
 
         if (players.isEmpty()) {
             graphics.centeredText(
@@ -230,8 +239,6 @@ public final class JustVoicePlayersScreen extends Screen {
             int row = index - first;
             int y = top + row * ROW_HEIGHT;
             int color = profile.argbColor();
-            graphics.fill(left, y, left + panelWidth, y + ROW_HEIGHT - 2, 0xA810141D);
-            graphics.outline(left, y, panelWidth, ROW_HEIGHT - 2, color);
             PlayerFaceExtractor.extractRenderState(
                     graphics,
                     resolvePlayerSkin(profile.name()),
@@ -240,8 +247,9 @@ public final class JustVoicePlayersScreen extends Screen {
                     18,
                     0xFFFFFFFF
             );
-            String name = font.plainSubstrByWidth(profile.name(), 72);
-            graphics.text(font, name, left + 30, y + 12, color, true);
+            Component name = MiniMessageText.parse(profile.visibleName());
+            FormattedCharSequence visible = Language.getInstance().getVisualOrder(font.substrByWidth(name, 72));
+            graphics.text(font, visible, left + 30, y + 12, color, true);
         }
 
         for (MuteControl control : muteControls) {

@@ -34,8 +34,10 @@ public final class VoiceSessionManager {
     public record SpeakerHudEntry(
             long peerId,
             String name,
+            String skinName,
             int color,
             boolean self,
+            boolean muted,
             float inputLevel,
             long lastActiveAtNanos
     ) {
@@ -231,10 +233,29 @@ public final class VoiceSessionManager {
      */
     private void handlePeerProfile(VoicePeerProfile profile) {
         VoicePeerProfile previous = peerProfiles.put(profile.peerId(), profile);
+        notifySelfMuteStatus(previous, profile);
         if (previous == null && !isSelfPeer(profile.peerId())) {
-            JustVoiceChat.joined(profile.name());
+            JustVoiceChat.joined(MiniMessageText.parse(profile.visibleName()));
         } else if (previous != null && previous.rgbColor() != profile.rgbColor()) {
-            LOGGER.debug("Updated voice presentation color for {}", profile.name());
+            LOGGER.debug("Updated voice presentation color for {}", profile.visibleName());
+        }
+    }
+
+    private void notifySelfMuteStatus(VoicePeerProfile previous, VoicePeerProfile updated) {
+        if (!isSelfPeer(updated.peerId())) return;
+        if (previous == null) {
+            if (updated.muted()) {
+                lastVoiceAtNanos.remove(updated.peerId());
+                JustVoiceChat.warn("message.justvoice.server_muted");
+            }
+            return;
+        }
+        if (previous.muted() == updated.muted()) return;
+        if (updated.muted()) {
+            lastVoiceAtNanos.remove(updated.peerId());
+            JustVoiceChat.warn("message.justvoice.server_muted");
+        } else {
+            JustVoiceChat.successfully("message.justvoice.server_unmuted");
         }
     }
 
@@ -257,7 +278,8 @@ public final class VoiceSessionManager {
             }
         }
         for (VoicePeerProfile profile : snapshot) {
-            peerProfiles.put(profile.peerId(), profile);
+            VoicePeerProfile previous = peerProfiles.put(profile.peerId(), profile);
+            notifySelfMuteStatus(previous, profile);
         }
     }
 
@@ -267,7 +289,7 @@ public final class VoiceSessionManager {
         peerLevels.remove(peerId);
         AudioPlayback currentPlayback = playback;
         if (currentPlayback != null) currentPlayback.removePeer(peerId);
-        if (removed != null) JustVoiceChat.left(removed.name());
+        if (removed != null) JustVoiceChat.left(MiniMessageText.parse(removed.visibleName()));
     }
 
     private synchronized void handleTransportError(long expectedGeneration, String message) {
@@ -306,7 +328,7 @@ public final class VoiceSessionManager {
         QuicVoiceClient current = connection.get();
         if (current == null) return;
         current.sendVoice(frame);
-        if (current.isTransmittingVoice() && microphoneLevel >= 0.03f)
+        if (!isServerMuted() && current.isTransmittingVoice() && microphoneLevel >= 0.03f)
             lastVoiceAtNanos.put(current.selfPeerId(), System.nanoTime());
     }
 
@@ -388,14 +410,16 @@ public final class VoiceSessionManager {
                 return;
             }
             VoicePeerProfile profile = peerProfiles.get(peerId);
-            if (profile == null) {
+            if (profile == null || (peerId == selfId && profile.muted())) {
                 return;
             }
             result.add(new SpeakerHudEntry(
                     peerId,
+                    profile.visibleName(),
                     profile.name(),
                     profile.argbColor(),
                     peerId == selfId,
+                    profile.muted(),
                     peerId == selfId ? microphoneLevel : peerLevels.getOrDefault(peerId, 0.0f),
                     lastActive
             ));
@@ -405,7 +429,7 @@ public final class VoiceSessionManager {
         // by the newest packet makes simultaneous speakers swap rows every few frames.
         // Keep local player first and use a stable name/peer-id order for everyone else.
         result.sort(Comparator.comparing(SpeakerHudEntry::self).reversed()
-                .thenComparing(SpeakerHudEntry::name, String.CASE_INSENSITIVE_ORDER)
+                .thenComparing(entry -> MiniMessageText.plainText(entry.name()), String.CASE_INSENSITIVE_ORDER)
                 .thenComparingLong(SpeakerHudEntry::peerId));
         if (result.size() > MAX_VISIBLE_SPEAKERS)
             return List.copyOf(result.subList(0, MAX_VISIBLE_SPEAKERS));
@@ -485,6 +509,13 @@ public final class VoiceSessionManager {
 
     public boolean isMicrophoneActive() {
         return settings.isEnabled() && pushToTalkDown && microphone != null && isConnected();
+    }
+
+    public boolean isServerMuted() {
+        QuicVoiceClient current = connection.get();
+        if (current == null || !current.isJoined()) return false;
+        VoicePeerProfile self = peerProfiles.get(current.selfPeerId());
+        return self != null && self.muted();
     }
 
     public boolean isEnabled() {

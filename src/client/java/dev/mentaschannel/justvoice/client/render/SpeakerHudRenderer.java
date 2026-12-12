@@ -3,16 +3,20 @@ package dev.mentaschannel.justvoice.client.render;
 import dev.mentaschannel.justvoice.client.assets.MicIconManager;
 import dev.mentaschannel.justvoice.client.render.PlayerSkinCache;
 import dev.mentaschannel.justvoice.JustVoiceClient;
+import dev.mentaschannel.justvoice.client.text.MiniMessageText;
 import dev.mentaschannel.justvoice.voice.VoiceSessionManager;
 
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.minecraft.client.AttackIndicatorStatus;
-import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.gui.components.PlayerFaceExtractor;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.Minecraft;
+import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.Minecraft;
+import net.minecraft.locale.Language;
+import net.minecraft.network.chat.Component;
+import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.PlayerSkin;
 
@@ -26,9 +30,11 @@ public final class SpeakerHudRenderer {
     private static final int TEXT_COLOR = 0xFFF0F2F5;
     private static final int METER_BACKGROUND = 0xFF333B47;
     private static final int METER_COLOR = 0xFF48D597;
+    private static final Identifier HAS_MUTE = Identifier.fromNamespaceAndPath(
+            JustVoiceClient.MOD_ID,
+            "textures/gui/sprites/has_mute.png"
+    );
 
-    private static final int AVATAR_SIZE = 16;
-    private static final int ROW_HEIGHT = 24;
     private static final int ROW_GAP = 3;
 
     private SpeakerHudRenderer() {
@@ -69,24 +75,58 @@ public final class SpeakerHudRenderer {
         int guiWidth = graphics.guiWidth();
         int guiHeight = graphics.guiHeight();
         int margin = 8;
-        int maxTextWidth = 0;
-        for (VoiceSessionManager.SpeakerHudEntry speaker : speakers) {
-            maxTextWidth = Math.max(maxTextWidth, client.font.width(speaker.name()));
-        }
+        var settings = JustVoiceClient.getVoiceSettings();
+        boolean showNames = settings.hudShowsNames();
+        boolean showSkin = settings.hudShowsSkin();
+        boolean showVoiceMeter = settings.hudShowsVoiceMeter();
+        boolean meterBelow = settings.hudMeterBelow();
+        int rowHeight = settings.hudRowHeight();
+        int avatarSize = rowHeight - 8;
 
-        int panelWidth = Math.max(140, Math.min(240, maxTextWidth + 70));
+        boolean hasMutedSelf = speakers.stream().anyMatch(speaker -> speaker.self() && speaker.muted());
+        int muteIconSpace = hasMutedSelf ? 16 : 0;
+        int panelWidth;
+        if (showNames) {
+            int maxTextWidth = 0;
+            for (VoiceSessionManager.SpeakerHudEntry speaker : speakers) {
+                maxTextWidth = Math.max(
+                        maxTextWidth,
+                        client.font.width(MiniMessageText.parse(speaker.name()))
+                );
+            }
+            int horizontalExtras = (showSkin
+                    ? avatarSize + (showVoiceMeter && !meterBelow ? 54 : 20)
+                    : 16) + muteIconSpace;
+            // Keep enough room for the head and a little text even when the
+            // configured maximum width is set to the compact 16 px minimum.
+            int minimumPanelWidth = (showSkin
+                    ? avatarSize + (showVoiceMeter && !meterBelow ? 24 : 20)
+                    : 16) + muteIconSpace;
+            panelWidth = Math.max(
+                    minimumPanelWidth,
+                    Math.min(settings.hudWidth(), maxTextWidth + horizontalExtras)
+            );
+        } else {
+            // Compact avatar-only mode: leave a badge-sized area beside the local head when muted.
+            panelWidth = avatarSize + (hasMutedSelf ? 20 : 8);
+        }
+        boolean sideMeter = showVoiceMeter && !meterBelow && showNames && showSkin
+                && panelWidth >= avatarSize + 64;
+
         int x = guiWidth - margin - panelWidth;
-        int y = guiHeight - 34 - speakers.size() * (ROW_HEIGHT + ROW_GAP);
+        int y = guiHeight - 34 - speakers.size() * (rowHeight + ROW_GAP);
 
         long now = System.nanoTime();
         for (VoiceSessionManager.SpeakerHudEntry speaker : speakers) {
             float opacity = speaker.opacity(now);
             if (opacity <= 0.0f) {
-                y += ROW_HEIGHT + ROW_GAP;
+                y += rowHeight + ROW_GAP;
                 continue;
             }
 
-            int bottom = y + ROW_HEIGHT;
+            boolean mutedSelf = speaker.self() && speaker.muted();
+            boolean showSideMeter = sideMeter && !mutedSelf;
+            int bottom = y + rowHeight;
             int background = tintedBackground(speaker.color());
             graphics.fill(
                     x,
@@ -99,50 +139,111 @@ public final class SpeakerHudRenderer {
                     x,
                     y,
                     panelWidth,
-                    ROW_HEIGHT,
+                    rowHeight,
                     withOpacity(speaker.color(), opacity)
             );
 
-            PlayerSkin skin = resolvePlayerSkin(client, speaker.name());
-            PlayerFaceExtractor.extractRenderState(
-                    graphics,
-                    skin,
-                    x + 4,
-                    y + 4,
-                    AVATAR_SIZE,
-                    withOpacity(0xFFFFFFFF, opacity)
-            );
-
-            String label = speaker.name();
-            int textX = x + 26;
-            int maxNameWidth = panelWidth - 66;
-            if (client.font.width(label) > maxNameWidth) {
-                label = client.font.plainSubstrByWidth(label, maxNameWidth - 8) + "…";
+            if (showSkin) {
+                PlayerSkin skin = resolvePlayerSkin(client, speaker.skinName());
+                PlayerFaceExtractor.extractRenderState(
+                        graphics,
+                        skin,
+                        showNames || mutedSelf ? x + 4 : x + (panelWidth - avatarSize) / 2,
+                        y + (rowHeight - avatarSize) / 2,
+                        avatarSize,
+                        withOpacity(0xFFFFFFFF, opacity)
+                );
             }
 
-            graphics.text(
-                    client.font,
-                    label,
-                    textX,
-                    y + 8,
-                    withOpacity(TEXT_COLOR, opacity),
-                    true
-            );
+            if (showNames) {
+                Component label = MiniMessageText.parse(speaker.name());
+                int textX = showSkin ? x + avatarSize + 8 : x + 4;
+                int muteIconSpaceForSpeaker = mutedSelf ? 16 : 0;
+                int maxNameWidth = showSkin
+                        ? panelWidth - avatarSize - (showSideMeter ? 50 : 12) - muteIconSpaceForSpeaker
+                        : panelWidth - 8 - muteIconSpaceForSpeaker;
+                if (maxNameWidth > 0) {
+                    boolean truncated = client.font.width(label) > maxNameWidth;
+                    int ellipsisWidth = client.font.width("…");
+                    int renderNameWidth = truncated
+                            ? Math.max(1, maxNameWidth - ellipsisWidth)
+                            : maxNameWidth;
 
-            // Show the decoded input level for every participant, not just
-            // the local player. Remote levels are measured from their Opus
-            // frames by AudioPlayback.
-            drawMiniMeter(
-                    graphics,
-                    x + panelWidth - 31,
-                    y + 9,
-                    22,
-                    6,
-                    speaker.inputLevel(),
-                    opacity
-            );
+                    // substrByWidth trims at glyph boundaries instead of wrapping at spaces.
+                    // Convert the trimmed formatted text to visual order so MiniMessage styles
+                    // and right-to-left shaping remain intact.
+                    var visibleLabel = truncated
+                            ? client.font.substrByWidth(label, renderNameWidth)
+                            : label;
+                    FormattedCharSequence visibleSequence =
+                            Language.getInstance().getVisualOrder(visibleLabel);
+                    int textColor = withOpacity(TEXT_COLOR, opacity);
+                    int textY = y + (rowHeight - 9) / 2;
+                    graphics.text(
+                            client.font,
+                            visibleSequence,
+                            textX,
+                            textY,
+                            textColor,
+                            true
+                    );
+                    if (truncated) {
+                        graphics.text(
+                                client.font,
+                                "…",
+                                textX + client.font.width(visibleSequence),
+                                textY,
+                                textColor,
+                                true
+                        );
+                    }
+                }
+            }
 
-            y += ROW_HEIGHT + ROW_GAP;
+            if (mutedSelf) {
+                int iconSize = 16;
+                graphics.blit(
+                        RenderPipelines.GUI_TEXTURED,
+                        HAS_MUTE,
+                        x + panelWidth - iconSize - 2,
+                        y + (rowHeight - iconSize) / 2,
+                        0.0f,
+                        0.0f,
+                        iconSize,
+                        iconSize,
+                        16,
+                        16
+                );
+            }
+
+            if (showVoiceMeter && !mutedSelf) {
+                // In the full layout, keep the short meter beside the name.
+                // Compact layouts use a thin footer so the meter remains
+                // independently configurable without stealing the text area.
+                if (showSideMeter) {
+                    drawMiniMeter(
+                            graphics,
+                            x + panelWidth - 31,
+                            y + rowHeight / 2 - 3,
+                            22,
+                            6,
+                            speaker.inputLevel(),
+                            opacity
+                    );
+                } else {
+                    drawMiniMeter(
+                            graphics,
+                            x + 4,
+                            y + rowHeight - 4,
+                            Math.max(1, panelWidth - 8),
+                            2,
+                            speaker.inputLevel(),
+                            opacity
+                    );
+                }
+            }
+
+            y += rowHeight + ROW_GAP;
         }
     }
 
@@ -177,9 +278,10 @@ public final class SpeakerHudRenderer {
         x = Math.min(x, graphics.guiWidth() - iconSize - 2);
         x = Math.max(2, x);
 
-        boolean customIcon = "custom".equals(JustVoiceClient.getVoiceSettings().microphoneIcon());
-        int textureWidth = MicIconManager.textureWidth();
-        int textureHeight = MicIconManager.textureHeight();
+        boolean serverMuted = manager.isServerMuted();
+        Identifier microphoneTexture = serverMuted ? HAS_MUTE : MicIconManager.texture();
+        int textureWidth = serverMuted ? 16 : MicIconManager.textureWidth();
+        int textureHeight = serverMuted ? 16 : MicIconManager.textureHeight();
         int sourceU = 0;
         int regionWidth = textureWidth;
         int regionHeight = textureHeight;
@@ -191,8 +293,8 @@ public final class SpeakerHudRenderer {
         int tint = manager.isMicrophoneActive() ? 0xFFFFFFFF : 0x66FFFFFF;
 
         graphics.blit(
-                RenderPipelines.GUI_TEXTURED,
-                MicIconManager.texture(),
+                GuiPipeline.TEXTURED,
+                microphoneTexture,
                 drawX,
                 drawY,
                 (float) sourceU,
