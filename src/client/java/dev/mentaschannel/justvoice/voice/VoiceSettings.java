@@ -46,6 +46,7 @@ public final class VoiceSettings {
     private int hudRowHeight = DEFAULT_HUD_ROW_HEIGHT;
     private String hudStyle = HUD_STYLE_BOTH;
     private boolean hudShowVoiceMeter = true;
+    private boolean hudMeterBelow = false;
 
     private VoiceSettings(Path configDirectory) {
         this.configDirectory = configDirectory;
@@ -99,6 +100,9 @@ public final class VoiceSettings {
                         "hud-show-voice-meter",
                         Boolean.toString(HUD_STYLE_BOTH.equals(settings.hudStyle))
                 )
+        );
+        settings.hudMeterBelow = Boolean.parseBoolean(
+                settings.properties.getProperty("hud-meter-below", "false")
         );
         return settings;
     }
@@ -247,11 +251,21 @@ public final class VoiceSettings {
         save();
     }
 
+    public synchronized boolean hudMeterBelow() {
+        return hudMeterBelow;
+    }
+
+    public synchronized void setHudMeterBelow(boolean below) {
+        this.hudMeterBelow = below;
+        save();
+    }
+
     public synchronized void resetHudSettings() {
         hudWidth = DEFAULT_HUD_WIDTH;
         hudRowHeight = DEFAULT_HUD_ROW_HEIGHT;
         hudStyle = HUD_STYLE_BOTH;
         hudShowVoiceMeter = true;
+        hudMeterBelow = false;
         save();
     }
 
@@ -368,6 +382,7 @@ public final class VoiceSettings {
         properties.setProperty("hud-row-height", Integer.toString(hudRowHeight));
         properties.setProperty("hud-style", hudStyle);
         properties.setProperty("hud-show-voice-meter", Boolean.toString(hudShowVoiceMeter));
+        properties.setProperty("hud-meter-below", Boolean.toString(hudMeterBelow));
         properties.remove("hud-show-names");
         try {
             Files.createDirectories(file.getParent());
