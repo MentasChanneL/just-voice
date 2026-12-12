@@ -15,9 +15,6 @@ import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 
-import org.lwjgl.sdl.SDL_DialogFileFilter;
-import org.lwjgl.sdl.SDLDialog;
-import org.lwjgl.system.MemoryUtil;
 
 import java.io.File;
 import java.io.IOException;
@@ -418,7 +415,7 @@ public final class JustVoiceConfigScreen extends Screen {
             return;
         }
 
-        chooseSdlCustomIcon(client);
+        client.gui.setScreen(new JustVoiceIconPathScreen(this, this::importCustomIcon));
     }
 
     /**
@@ -520,56 +517,7 @@ public final class JustVoiceConfigScreen extends Screen {
         return null;
     }
 
-    private void chooseSdlCustomIcon(Minecraft client) {
-        SDL_DialogFileFilter.Buffer filters = SDL_DialogFileFilter.malloc(1);
-        var filterName = MemoryUtil.memUTF8("PNG images");
-        var filterPattern = MemoryUtil.memUTF8("*.png");
-
-        try {
-            filters.get(0).set(filterName, filterPattern);
-            SDLDialog.SDL_ShowOpenFileDialog(
-                    (userdata, filelist, filter) -> {
-                        try {
-                            if (filelist == 0L) {
-                                client.execute(() -> JustVoiceChat.error("screen.justvoice.icon_import_failed"));
-                                return;
-                            }
-
-                            long selectedPathPointer = MemoryUtil.memGetAddress(filelist);
-                            if (selectedPathPointer == 0L) {
-                                return;
-                            }
-
-                            Path selectedPath = Path.of(MemoryUtil.memUTF8(selectedPathPointer));
-                            client.execute(() -> importCustomIcon(selectedPath));
-                        } catch (RuntimeException exception) {
-                            client.execute(() -> JustVoiceChat.error("screen.justvoice.icon_import_failed"));
-                            System.getLogger("justvoice").log(System.Logger.Level.WARNING,
-                                    "Could not read selected microphone icon path: "
-                                            + exception.getClass().getSimpleName() + ": " + exception.getMessage());
-                        } finally {
-                            filters.free();
-                            MemoryUtil.memFree(filterName);
-                            MemoryUtil.memFree(filterPattern);
-                        }
-                    },
-                    0L,
-                    client.getWindow().handle(),
-                    filters,
-                    (CharSequence) System.getProperty("user.home"),
-                    false
-            );
-        } catch (RuntimeException | LinkageError exception) {
-            filters.free();
-            MemoryUtil.memFree(filterName);
-            MemoryUtil.memFree(filterPattern);
-            System.getLogger("justvoice").log(System.Logger.Level.WARNING,
-                    "Could not open the SDL microphone icon picker: "
-                            + exception.getClass().getSimpleName() + ": " + exception.getMessage());
-            JustVoiceChat.error("screen.justvoice.icon_import_failed");
-        }
-    }
-
+    
     private void importCustomIcon(Path selectedPath) {
         try {
             MicIconManager.importCustomIcon(selectedPath, settings);
