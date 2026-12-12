@@ -35,7 +35,7 @@ public final class SpeakerHudRenderer {
 
     private static void render(GuiGraphics graphics,DeltaTracker delta) {
         Minecraft client=Minecraft.getInstance();
-        if(client.player==null||client.gui.hud.isHidden()) return;
+        if(client.player==null) return;
         VoiceSessionManager manager=JustVoiceClient.getActiveSessionManager();
         if(manager==null) return;
         renderSpeakers(graphics,client,manager.getActiveSpeakers());
@@ -77,7 +77,7 @@ public final class SpeakerHudRenderer {
                 if(maxNameWidth>0) {
                     boolean truncated=client.font.width(label)>maxNameWidth;
                     int renderWidth=truncated?Math.max(1,maxNameWidth-client.font.width("…")):maxNameWidth;
-                    Component visible=truncated?client.font.substrByWidth(label,renderWidth):label;
+                    net.minecraft.network.chat.FormattedText visible=truncated?client.font.substrByWidth(label,renderWidth):label;
                     FormattedCharSequence sequence=Language.getInstance().getVisualOrder(visible);
                     int textY=y+(rowHeight-9)/2, color=withOpacity(TEXT_COLOR,opacity);
                     graphics.drawString(client.font,sequence,textX,textY,color,true);
