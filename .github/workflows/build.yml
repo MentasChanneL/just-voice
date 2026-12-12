@@ -44,15 +44,18 @@ jobs:
         run: |
           tag="1.0.1-26.4"
           title="v1.0.1 (26.4)"
-          notes="$(printf '%s\\n' \
-            '- Исправлено отображение плашки в управлении участниками' \
-            '- Добавлена настройка отображения плашки говорящего игрока' \
-            '- Добавлено отображение кастомного имени игрока' \
-            '- Добавлено отображение состояния при муте со стороны бекенда')"
+          notes="$(cat <<'EOF'
+          - Исправлено отображение плашки в управлении участниками
+          - Добавлена настройка отображения плашки говорящего игрока
+          - Добавлено отображение кастомного имени игрока
+          - Добавлено отображение состояния при муте со стороны бекенда
+          EOF
+          )"
           jar="$(find build/libs -maxdepth 1 -type f -name 'just-voice-*.jar' ! -name '*-sources.jar' ! -name '*-dev.jar' -print -quit)"
           test -n "$jar"
           if gh release view "$tag" >/dev/null 2>&1; then
             gh release upload "$tag" "$jar" --clobber
+            gh release edit "$tag" --title "$title" --notes "$notes"
           else
             gh release create "$tag" "$jar" --title "$title" --notes "$notes" --target "$GITHUB_SHA"
           fi
