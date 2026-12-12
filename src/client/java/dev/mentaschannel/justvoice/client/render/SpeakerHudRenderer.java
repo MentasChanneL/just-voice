@@ -200,12 +200,12 @@ public final class SpeakerHudRenderer {
             }
 
             if (mutedSelf) {
-                int iconSize = 12;
+                int iconSize = 16;
                 graphics.blit(
                         GuiPipeline.TEXTURED,
                         HAS_MUTE,
                         x + panelWidth - iconSize - 2,
-                        y + 2,
+                        y + (rowHeight - iconSize) / 2,
                         0.0f,
                         0.0f,
                         iconSize,
