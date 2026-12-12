@@ -62,6 +62,9 @@ public final class JustVoiceConfigScreen extends Screen {
     @Override
     protected void init() {
         iconCards.clear();
+        addRenderableWidget(Button.builder(Component.translatable("screen.justvoice.hud_settings"),
+                        button -> Minecraft.getInstance().setScreen(new VoiceHudSettingsScreen(this)))
+                .bounds(width / 2 - 100, 2, 200, 20).build());
         int center = width / 2;
         int buttonWidth = Math.min(360, width - 32);
         int left = center - buttonWidth / 2;
@@ -708,7 +711,7 @@ public final class JustVoiceConfigScreen extends Screen {
 
             graphics.fill(card.x(), card.y(), card.x() + ICON_CARD_SIZE,
                     card.y() + ICON_CARD_SIZE, background);
-            graphics.renderOutline(card.x(), card.y(), ICON_CARD_SIZE, ICON_CARD_SIZE, border);
+            GuiDrawUtils.drawOutline(graphics, card.x(), card.y(), ICON_CARD_SIZE, ICON_CARD_SIZE, border);
 
             if ("custom".equals(card.id()) && !MicIconManager.hasCustomIcon()) {
                 graphics.drawCenteredString(font, Component.literal("+"),
