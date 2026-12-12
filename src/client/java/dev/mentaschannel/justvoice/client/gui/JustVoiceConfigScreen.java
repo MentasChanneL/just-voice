@@ -4,6 +4,7 @@ import dev.mentaschannel.justvoice.client.assets.MicIconManager;
 import dev.mentaschannel.justvoice.JustVoiceChat;
 import dev.mentaschannel.justvoice.JustVoiceClient;
 import dev.mentaschannel.justvoice.voice.VoiceSettings;
+import dev.mentaschannel.justvoice.client.gui.VoiceHudSettingsScreen;
 
 import net.minecraft.client.gui.components.AbstractSliderButton;
 import net.minecraft.client.gui.components.Button;
@@ -65,6 +66,7 @@ public final class JustVoiceConfigScreen extends Screen {
         addRenderableWidget(Button.builder(Component.translatable("screen.justvoice.hud_settings"),
                         button -> Minecraft.getInstance().setScreen(new VoiceHudSettingsScreen(this)))
                 .bounds(width / 2 - 100, 2, 200, 20).build());
+
         int center = width / 2;
         int buttonWidth = Math.min(360, width - 32);
         int left = center - buttonWidth / 2;
