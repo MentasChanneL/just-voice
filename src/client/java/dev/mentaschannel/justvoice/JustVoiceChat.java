@@ -2,7 +2,7 @@ package dev.mentaschannel.justvoice;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.*;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 
 public final class JustVoiceChat {
     private JustVoiceChat() {}
@@ -67,7 +67,7 @@ public final class JustVoiceChat {
 
     private static MutableComponent icon() {
         return Component.literal("0").setStyle(Style.EMPTY.withFont(new FontDescription.Resource(
-                Identifier.fromNamespaceAndPath("justvoice", "icons")
+                ResourceLocation.fromNamespaceAndPath("justvoice", "icons")
         )));
     }
 }
