@@ -13,6 +13,7 @@ import net.minecraft.client.gui.components.PlayerFaceExtractor;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.Minecraft;
+import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.resources.Identifier;
@@ -157,29 +158,34 @@ public final class SpeakerHudRenderer {
                     int renderNameWidth = truncated
                             ? Math.max(1, maxNameWidth - ellipsisWidth)
                             : maxNameWidth;
-                    List<FormattedCharSequence> labelLines = client.font.split(label, renderNameWidth);
-                    if (!labelLines.isEmpty()) {
-                        FormattedCharSequence firstLine = labelLines.getFirst();
-                        int textColor = withOpacity(TEXT_COLOR, opacity);
-                        int textY = y + (rowHeight - 9) / 2;
+
+                    // substrByWidth trims at glyph boundaries instead of wrapping at spaces.
+                    // Convert the trimmed formatted text to visual order so MiniMessage styles
+                    // and right-to-left shaping remain intact.
+                    var visibleLabel = truncated
+                            ? client.font.substrByWidth(label, renderNameWidth)
+                            : label;
+                    FormattedCharSequence visibleSequence =
+                            Language.getInstance().getVisualOrder(visibleLabel);
+                    int textColor = withOpacity(TEXT_COLOR, opacity);
+                    int textY = y + (rowHeight - 9) / 2;
+                    graphics.text(
+                            client.font,
+                            visibleSequence,
+                            textX,
+                            textY,
+                            textColor,
+                            true
+                    );
+                    if (truncated) {
                         graphics.text(
                                 client.font,
-                                firstLine,
-                                textX,
+                                "…",
+                                textX + client.font.width(visibleSequence),
                                 textY,
                                 textColor,
                                 true
                         );
-                        if (truncated) {
-                            graphics.text(
-                                    client.font,
-                                    "…",
-                                    textX + client.font.width(firstLine),
-                                    textY,
-                                    textColor,
-                                    true
-                            );
-                        }
                     }
                 }
             }
