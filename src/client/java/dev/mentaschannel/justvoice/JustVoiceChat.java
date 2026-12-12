@@ -41,7 +41,7 @@ public final class JustVoiceChat {
 
     private static void send(Component message) {
         Minecraft client = Minecraft.getInstance();
-        client.execute(() -> client.gui.hud.getChat().addClientSystemMessage(
+        client.execute(() -> client.gui.getChat().addMessage(
                 Component.empty().append(message).setStyle(Style.EMPTY.withHoverEvent(new HoverEvent.ShowText(icon().append(text(" ")).append(lang("message.justvoice.is_justvoice_message")))))
         ));
     }
