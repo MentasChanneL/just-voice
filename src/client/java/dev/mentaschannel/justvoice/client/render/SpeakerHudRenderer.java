@@ -50,7 +50,7 @@ public final class SpeakerHudRenderer {
 
     private static void render(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker) {
         Minecraft client = Minecraft.getInstance();
-        if (client.player == null || client.gui.hud.isHidden()) {
+        if (client.player == null || client.options.hideGui) {
             return;
         }
 
