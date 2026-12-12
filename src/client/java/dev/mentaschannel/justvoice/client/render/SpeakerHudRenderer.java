@@ -29,6 +29,10 @@ public final class SpeakerHudRenderer {
     private static final int TEXT_COLOR = 0xFFF0F2F5;
     private static final int METER_BACKGROUND = 0xFF333B47;
     private static final int METER_COLOR = 0xFF48D597;
+    private static final Identifier HAS_MUTE = Identifier.fromNamespaceAndPath(
+            JustVoiceClient.MOD_ID,
+            "textures/gui/sprites/has_mute.png"
+    );
 
     private static final int ROW_GAP = 3;
 
@@ -78,6 +82,8 @@ public final class SpeakerHudRenderer {
         int rowHeight = settings.hudRowHeight();
         int avatarSize = rowHeight - 8;
 
+        boolean hasMutedSelf = speakers.stream().anyMatch(speaker -> speaker.self() && speaker.muted());
+        int muteIconSpace = hasMutedSelf ? 16 : 0;
         int panelWidth;
         if (showNames) {
             int maxTextWidth = 0;
@@ -87,21 +93,21 @@ public final class SpeakerHudRenderer {
                         client.font.width(MiniMessageText.parse(speaker.name()))
                 );
             }
-            int horizontalExtras = showSkin
+            int horizontalExtras = (showSkin
                     ? avatarSize + (showVoiceMeter && !meterBelow ? 54 : 20)
-                    : 16;
+                    : 16) + muteIconSpace;
             // Keep enough room for the head and a little text even when the
             // configured maximum width is set to the compact 16 px minimum.
-            int minimumPanelWidth = showSkin
+            int minimumPanelWidth = (showSkin
                     ? avatarSize + (showVoiceMeter && !meterBelow ? 24 : 20)
-                    : 16;
+                    : 16) + muteIconSpace;
             panelWidth = Math.max(
                     minimumPanelWidth,
                     Math.min(settings.hudWidth(), maxTextWidth + horizontalExtras)
             );
         } else {
-            // Compact avatar-only mode: each speaker gets a small square tile.
-            panelWidth = avatarSize + 8;
+            // Compact avatar-only mode: leave a badge-sized area beside the local head when muted.
+            panelWidth = avatarSize + (hasMutedSelf ? 20 : 8);
         }
         boolean sideMeter = showVoiceMeter && !meterBelow && showNames && showSkin
                 && panelWidth >= avatarSize + 64;
@@ -117,6 +123,8 @@ public final class SpeakerHudRenderer {
                 continue;
             }
 
+            boolean mutedSelf = speaker.self() && speaker.muted();
+            boolean showSideMeter = sideMeter && !mutedSelf;
             int bottom = y + rowHeight;
             int background = tintedBackground(speaker.color());
             graphics.fill(
@@ -139,7 +147,7 @@ public final class SpeakerHudRenderer {
                 PlayerFaceExtractor.extractRenderState(
                         graphics,
                         skin,
-                        showNames ? x + 4 : x + (panelWidth - avatarSize) / 2,
+                        showNames || mutedSelf ? x + 4 : x + (panelWidth - avatarSize) / 2,
                         y + (rowHeight - avatarSize) / 2,
                         avatarSize,
                         withOpacity(0xFFFFFFFF, opacity)
@@ -149,9 +157,10 @@ public final class SpeakerHudRenderer {
             if (showNames) {
                 Component label = MiniMessageText.parse(speaker.name());
                 int textX = showSkin ? x + avatarSize + 8 : x + 4;
+                int muteIconSpaceForSpeaker = mutedSelf ? 16 : 0;
                 int maxNameWidth = showSkin
-                        ? panelWidth - avatarSize - (sideMeter ? 50 : 12)
-                        : panelWidth - 8;
+                        ? panelWidth - avatarSize - (showSideMeter ? 50 : 12) - muteIconSpaceForSpeaker
+                        : panelWidth - 8 - muteIconSpaceForSpeaker;
                 if (maxNameWidth > 0) {
                     boolean truncated = client.font.width(label) > maxNameWidth;
                     int ellipsisWidth = client.font.width("…");
@@ -190,11 +199,27 @@ public final class SpeakerHudRenderer {
                 }
             }
 
-            if (showVoiceMeter) {
+            if (mutedSelf) {
+                int iconSize = 12;
+                graphics.blit(
+                        GuiPipeline.TEXTURED,
+                        HAS_MUTE,
+                        x + panelWidth - iconSize - 2,
+                        y + 2,
+                        0.0f,
+                        0.0f,
+                        iconSize,
+                        iconSize,
+                        16,
+                        16
+                );
+            }
+
+            if (showVoiceMeter && !mutedSelf) {
                 // In the full layout, keep the short meter beside the name.
                 // Compact layouts use a thin footer so the meter remains
                 // independently configurable without stealing the text area.
-                if (sideMeter) {
+                if (showSideMeter) {
                     drawMiniMeter(
                             graphics,
                             x + panelWidth - 31,
