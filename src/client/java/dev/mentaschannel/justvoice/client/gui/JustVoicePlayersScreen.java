@@ -2,6 +2,7 @@ package dev.mentaschannel.justvoice.client.gui;
 
 import dev.mentaschannel.justvoice.JustVoiceClient;
 import dev.mentaschannel.justvoice.client.render.PlayerSkinCache;
+import dev.mentaschannel.justvoice.client.text.MiniMessageText;
 import dev.mentaschannel.justvoice.voice.VoicePeerProfile;
 import dev.mentaschannel.justvoice.voice.VoiceSessionManager;
 import dev.mentaschannel.justvoice.voice.VoiceSettings;
@@ -14,6 +15,7 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.PlayerSkin;
@@ -77,6 +79,18 @@ public final class JustVoicePlayersScreen extends Screen {
         int safePage = Math.min(page, pageCount - 1);
         int first = safePage * rowsPerPage;
         int last = Math.min(players.size(), first + rowsPerPage);
+
+        addRenderableOnly((graphics, mouseX, mouseY, partialTick) -> {
+            int w = Math.min(400, width - 24), l = (width - w) / 2, t = 58;
+            int from = Math.min(page, Math.max(0, pageCount - 1)) * rowsPerPage;
+            int to = Math.min(players.size(), from + rowsPerPage);
+            for (int i = from; i < to; i++) {
+                VoicePeerProfile profile = players.get(i);
+                int rowY = t + (i - from) * ROW_HEIGHT;
+                graphics.fill(l, rowY, l + w, rowY + ROW_HEIGHT - 2, 0xA810141D);
+                GuiDrawUtils.drawOutline(graphics, l, rowY, w, ROW_HEIGHT - 2, profile.argbColor());
+            }
+        });
 
         for (int index = first; index < last; index++) {
             VoicePeerProfile profile = players.get(index);
@@ -226,8 +240,6 @@ public final class JustVoicePlayersScreen extends Screen {
             int row = index - first;
             int y = top + row * ROW_HEIGHT;
             int color = profile.argbColor();
-            graphics.fill(left, y, left + panelWidth, y + ROW_HEIGHT - 2, 0xA810141D);
-            GuiDrawUtils.drawOutline(graphics, left, y, panelWidth, ROW_HEIGHT - 2, color);
             PlayerFaceRenderer.draw(
                     graphics,
                     resolvePlayerSkin(profile.name()),
@@ -236,8 +248,9 @@ public final class JustVoicePlayersScreen extends Screen {
                     18,
                     0xFFFFFFFF
             );
-            String name = font.plainSubstrByWidth(profile.name(), 72);
-            graphics.drawString(font, name, left + 30, y + 12, color, true);
+            Component name = MiniMessageText.parse(profile.visibleName());
+            FormattedCharSequence visible = Language.getInstance().getVisualOrder(font.substrByWidth(name, 72));
+            graphics.drawString(font, visible, left + 30, y + 12, color, true);
         }
 
         for (MuteControl control : muteControls) {

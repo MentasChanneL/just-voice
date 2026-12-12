@@ -24,10 +24,18 @@ public final class JustVoiceChat {
     }
 
     public static void joined(String name) {
+        joined(Component.literal(name));
+    }
+
+    public static void joined(Component name) {
         send(text("", 0x72D2FF).append(icon()).append(" ").append(lang("message.justvoice.peer_joined", name)));
     }
 
     public static void left(String name) {
+        left(Component.literal(name));
+    }
+
+    public static void left(Component name) {
         send(text("", 0x4A88A5).append(icon()).append(" ").append(lang("message.justvoice.peer_left", name)));
     }
 
