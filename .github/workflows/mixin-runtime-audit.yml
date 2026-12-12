@@ -1,0 +1,94 @@
+name: Mixin runtime audit
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  mixin-runtime:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: ${{ (github.ref_name == 'main' || startsWith(github.ref_name, 'port/mc-26.')) && '25' || '21' }}
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Install virtual display
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb xauth libgl1-mesa-dri libglx-mesa0
+
+      - name: Verify packaged mixin configuration
+        shell: bash
+        run: |
+          ./gradlew build --no-daemon --stacktrace
+          jar="$(find build/libs -maxdepth 1 -type f -name 'just-voice-*.jar' ! -name '*-sources.jar' ! -name '*-dev.jar' -print -quit)"
+          test -n "$jar"
+          echo "Auditing $jar"
+          unzip -p "$jar" fabric.mod.json | jq -e '.mixins | index("justvoice.client.mixins.json") != null'
+          config="$(unzip -p "$jar" justvoice.client.mixins.json)"
+          printf '%s\n' "$config" | jq -e '.required == true and (.client | length > 0)'
+          while IFS= read -r mixin; do
+            class_path="dev/mentaschannel/justvoice/mixin/${mixin}.class"
+            unzip -Z1 "$jar" | grep -Fxq "$class_path" || {
+              echo "::error::Mixin class missing from packaged JAR: $class_path"
+              exit 1
+            }
+            echo "Found $class_path"
+          done < <(printf '%s\n' "$config" | jq -r '.client[]')
+          refmap="$(printf '%s\n' "$config" | jq -r '.refmap // empty')"
+          if [ -n "$refmap" ]; then
+            unzip -p "$jar" "$refmap" > /tmp/justvoice.refmap.json
+            test -s /tmp/justvoice.refmap.json
+            jq -e . /tmp/justvoice.refmap.json >/dev/null
+            echo "Found valid refmap: $refmap"
+          else
+            echo "No refmap declared in packaged config; relying on Loom's runtime remapping."
+          fi
+
+      - name: Launch Minecraft and verify Mixin application
+        env:
+          JAVA_TOOL_OPTIONS: >-
+            -Dmixin.debug.verbose=true
+            -Dmixin.debug.countInjections=true
+            -Dmixin.debug.strict.targets=true
+            -Dmixin.debug.export=true
+        shell: bash
+        run: |
+          log_file="$RUNNER_TEMP/justvoice-mixin-runtime.log"
+          set +e
+          timeout --signal=INT --kill-after=30s 300s xvfb-run -a ./gradlew runClient --no-daemon --stacktrace >"$log_file" 2>&1
+          run_status=$?
+          set -e
+          cat "$log_file"
+
+          if grep -Eiq 'InvalidInjectionException|Critical injection failure|MixinTransformerError|Mixin apply failed|InjectionError|NoSuchMethodError|NoClassDefFoundError' "$log_file"; then
+            echo "::error::Mixin or class-loading failure detected during Minecraft startup."
+            exit 1
+          fi
+
+          grep -F 'MinecraftMixin from justvoice.client.mixins.json' "$log_file" >/dev/null || {
+            echo "::error::MinecraftMixin was not observed being applied."
+            exit 1
+          }
+          grep -F 'ClientPacketListenerMixin from justvoice.client.mixins.json' "$log_file" >/dev/null || {
+            echo "::error::ClientPacketListenerMixin was not observed being applied."
+            exit 1
+          }
+
+          if [ "$run_status" -ne 124 ] && [ "$run_status" -ne 0 ]; then
+            echo "::error::Minecraft client exited unexpectedly (status $run_status)."
+            exit "$run_status"
+          fi
+          echo "Minecraft started and both Just Voice mixin classes were applied."
