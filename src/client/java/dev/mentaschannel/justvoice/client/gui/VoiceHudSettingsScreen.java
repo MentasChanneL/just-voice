@@ -88,8 +88,8 @@ public final class VoiceHudSettingsScreen extends Screen {
         String key=settings.hudMeterBelow()?"screen.justvoice.hud_meter_position_below":"screen.justvoice.hud_meter_position_auto";
         return Component.translatable("screen.justvoice.hud_meter_position",Component.translatable(key));
     }
-    @Override public void extractRenderState(GuiGraphicsExtractor g) {
-        super.extractRenderState(g);
+    @Override public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+        super.extractRenderState(g, mouseX, mouseY, partialTick);
         g.centeredText(font,title,width/2,24,0xFFFFFFFF);
         g.centeredText(font,Component.translatable("screen.justvoice.hud_description"),width/2,44,0xFFAAAAAA);
         g.centeredText(font,Component.translatable("screen.justvoice.hud_height_hint"),width/2,62,0xFF888888);
