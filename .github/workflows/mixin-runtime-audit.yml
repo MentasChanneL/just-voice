@@ -32,7 +32,7 @@ jobs:
       - name: Verify packaged mixin configuration
         shell: bash
         run: |
-          ./gradlew build --no-daemon --stacktrace
+          gradle build --no-daemon --stacktrace
           jar="$(find build/libs -maxdepth 1 -type f -name 'just-voice-*.jar' ! -name '*-sources.jar' ! -name '*-dev.jar' -print -quit)"
           test -n "$jar"
           echo "Auditing $jar"
@@ -68,7 +68,7 @@ jobs:
         run: |
           log_file="$RUNNER_TEMP/justvoice-mixin-runtime.log"
           set +e
-          timeout --signal=INT --kill-after=30s 300s xvfb-run -a ./gradlew runClient --no-daemon --stacktrace >"$log_file" 2>&1
+          timeout --signal=INT --kill-after=30s 300s xvfb-run -a gradle runClient --no-daemon --stacktrace >"$log_file" 2>&1
           run_status=$?
           set -e
           cat "$log_file"
