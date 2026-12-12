@@ -73,6 +73,7 @@ public final class SpeakerHudRenderer {
         boolean showNames = settings.hudShowsNames();
         boolean showSkin = settings.hudShowsSkin();
         boolean showVoiceMeter = settings.hudShowsVoiceMeter();
+        boolean meterBelow = settings.hudMeterBelow();
         int rowHeight = settings.hudRowHeight();
         int avatarSize = rowHeight - 8;
 
@@ -86,12 +87,12 @@ public final class SpeakerHudRenderer {
                 );
             }
             int horizontalExtras = showSkin
-                    ? avatarSize + (showVoiceMeter ? 54 : 20)
+                    ? avatarSize + (showVoiceMeter && !meterBelow ? 54 : 20)
                     : 16;
             // Keep enough room for the head and a little text even when the
             // configured maximum width is set to the compact 16 px minimum.
             int minimumPanelWidth = showSkin
-                    ? avatarSize + (showVoiceMeter ? 24 : 20)
+                    ? avatarSize + (showVoiceMeter && !meterBelow ? 24 : 20)
                     : 16;
             panelWidth = Math.max(
                     minimumPanelWidth,
@@ -101,7 +102,7 @@ public final class SpeakerHudRenderer {
             // Compact avatar-only mode: each speaker gets a small square tile.
             panelWidth = avatarSize + 8;
         }
-        boolean sideMeter = showVoiceMeter && showNames && showSkin
+        boolean sideMeter = showVoiceMeter && !meterBelow && showNames && showSkin
                 && panelWidth >= avatarSize + 64;
 
         int x = guiWidth - margin - panelWidth;
