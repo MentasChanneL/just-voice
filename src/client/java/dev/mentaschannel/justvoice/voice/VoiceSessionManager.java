@@ -38,6 +38,7 @@ public final class VoiceSessionManager {
             String skinName,
             int color,
             boolean self,
+            boolean muted,
             float inputLevel,
             long lastActiveAtNanos
     ) {
@@ -233,10 +234,33 @@ public final class VoiceSessionManager {
      */
     private void handlePeerProfile(VoicePeerProfile profile) {
         VoicePeerProfile previous = peerProfiles.put(profile.peerId(), profile);
+        notifySelfMuteStatus(previous, profile);
         if (previous == null && !isSelfPeer(profile.peerId())) {
             JustVoiceChat.joined(MiniMessageText.parse(profile.visibleName()));
         } else if (previous != null && previous.rgbColor() != profile.rgbColor()) {
             LOGGER.debug("Updated voice presentation metadata for {}", profile.visibleName());
+        }
+    }
+
+    private void notifySelfMuteStatus(VoicePeerProfile previous, VoicePeerProfile updated) {
+        if (!isSelfPeer(updated.peerId())) {
+            return;
+        }
+
+        if (previous == null) {
+            if (updated.muted()) {
+                JustVoiceChat.warn("message.justvoice.server_muted");
+            }
+            return;
+        }
+
+        if (previous.muted() == updated.muted()) {
+            return;
+        }
+        if (updated.muted()) {
+            JustVoiceChat.warn("message.justvoice.server_muted");
+        } else {
+            JustVoiceChat.successfully("message.justvoice.server_unmuted");
         }
     }
 
@@ -259,7 +283,8 @@ public final class VoiceSessionManager {
             }
         }
         for (VoicePeerProfile profile : snapshot) {
-            peerProfiles.put(profile.peerId(), profile);
+            VoicePeerProfile previous = peerProfiles.put(profile.peerId(), profile);
+            notifySelfMuteStatus(previous, profile);
         }
     }
 
@@ -399,6 +424,7 @@ public final class VoiceSessionManager {
                     profile.name(),
                     profile.argbColor(),
                     peerId == selfId,
+                    profile.muted(),
                     peerId == selfId ? microphoneLevel : peerLevels.getOrDefault(peerId, 0.0f),
                     lastActive
             ));
