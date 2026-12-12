@@ -277,9 +277,10 @@ public final class SpeakerHudRenderer {
         x = Math.min(x, graphics.guiWidth() - iconSize - 2);
         x = Math.max(2, x);
 
-        boolean customIcon = "custom".equals(JustVoiceClient.getVoiceSettings().microphoneIcon());
-        int textureWidth = MicIconManager.textureWidth();
-        int textureHeight = MicIconManager.textureHeight();
+        boolean serverMuted = manager.isServerMuted();
+        Identifier microphoneTexture = serverMuted ? HAS_MUTE : MicIconManager.texture();
+        int textureWidth = serverMuted ? 16 : MicIconManager.textureWidth();
+        int textureHeight = serverMuted ? 16 : MicIconManager.textureHeight();
         int sourceU = 0;
         int regionWidth = textureWidth;
         int regionHeight = textureHeight;
@@ -292,7 +293,7 @@ public final class SpeakerHudRenderer {
 
         graphics.blit(
                 GuiPipeline.TEXTURED,
-                MicIconManager.texture(),
+                microphoneTexture,
                 drawX,
                 drawY,
                 (float) sourceU,
