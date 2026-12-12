@@ -110,5 +110,8 @@
   "screen.justvoice.hud_style_skin": "Skin only",
   "screen.justvoice.hud_meter": "Voice level meter: %s",
   "screen.justvoice.hud_meter_on": "On",
-  "screen.justvoice.hud_meter_off": "Off"
+  "screen.justvoice.hud_meter_off": "Off",
+  "screen.justvoice.hud_meter_position": "Meter position: %s",
+  "screen.justvoice.hud_meter_position_auto": "Automatic",
+  "screen.justvoice.hud_meter_position_below": "Always below, full width"
 }
