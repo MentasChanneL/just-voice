@@ -59,7 +59,7 @@ public final class VoiceHudSettingsScreen extends Screen {
             settings.setHudMeterBelow(!settings.hudMeterBelow()); button.setMessage(positionLabel());
         }).bounds(left,y,bw,20).build()); y+=26;
         addRenderableWidget(Button.builder(Component.translatable("screen.justvoice.hud_reset"),button->{
-            settings.resetHudSettings(); Minecraft.getInstance().gui.setScreen(new VoiceHudSettingsScreen(parent));
+            settings.resetHudSettings(); Minecraft.getInstance().setScreen(new VoiceHudSettingsScreen(parent));
         }).bounds(left,y,bw,20).build());
         addRenderableWidget(Button.builder(Component.translatable("gui.done"),button->onClose())
                 .bounds(width/2-100,height-28,200,20).build());
@@ -94,5 +94,5 @@ public final class VoiceHudSettingsScreen extends Screen {
         g.centeredText(font,Component.translatable("screen.justvoice.hud_description"),width/2,44,0xFFAAAAAA);
         g.centeredText(font,Component.translatable("screen.justvoice.hud_height_hint"),width/2,62,0xFF888888);
     }
-    @Override public void onClose(){ Minecraft.getInstance().gui.setScreen(parent); }
+    @Override public void onClose(){ Minecraft.getInstance().setScreen(parent); }
 }
