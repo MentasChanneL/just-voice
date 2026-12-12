@@ -2,7 +2,7 @@ package dev.mentaschannel.justvoice;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.*;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 public final class JustVoiceChat {
     private JustVoiceChat() {}
@@ -24,10 +24,18 @@ public final class JustVoiceChat {
     }
 
     public static void joined(String name) {
+        joined(Component.literal(name));
+    }
+
+    public static void joined(Component name) {
         send(text("", 0x72D2FF).append(icon()).append(" ").append(lang("message.justvoice.peer_joined", name)));
     }
 
     public static void left(String name) {
+        left(Component.literal(name));
+    }
+
+    public static void left(Component name) {
         send(text("", 0x4A88A5).append(icon()).append(" ").append(lang("message.justvoice.peer_left", name)));
     }
 
@@ -59,7 +67,7 @@ public final class JustVoiceChat {
 
     private static MutableComponent icon() {
         return Component.literal("0").setStyle(Style.EMPTY.withFont(new FontDescription.Resource(
-                ResourceLocation.fromNamespaceAndPath("justvoice", "icons")
+                Identifier.fromNamespaceAndPath("justvoice", "icons")
         )));
     }
 }
