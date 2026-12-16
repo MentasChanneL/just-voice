@@ -1,75 +1,97 @@
-# Architecture
+# Архитектура Just Voice
 
-## Components
+Just Voice состоит из трёх взаимодействующих компонентов:
 
-1. Fabric client mod — receives a short-lived voice invitation through a private server action-bar directive. If local voice is enabled, it immediately opens a QUIC room session; if voice is disabled, it keeps the token pending for a later manual join. It captures microphone audio while push-to-talk is held, encodes Opus, and mixes incoming participants locally.
-2. Minecraft world/module — owns player UUIDs and maps them to opaque, player-specific tokens. It creates and removes voice rooms through the management API and sends each token only to its intended player.
-3. Just Voice Server — one standalone process exposing the authenticated HTTP management API and encrypted QUIC voice transport. It stores room and token state in RAM and relays compressed Opus packets only between peers in the same room.
+1. **Fabric-клиент** — записывает микрофон при удержании push-to-talk, кодирует звук в Opus, подключается к voice backend по QUIC, воспроизводит звук других участников и отображает список говорящих.
+2. **Серверная интеграция Minecraft** — управляет комнатами и приглашениями через HTTP API. Она знает UUID игроков, но не передаёт их голосовому серверу. Интеграция отправляет каждому игроку его персональное приглашение в приватном системном сообщении action bar.
+3. **Just Voice backend** — отдельный сервис с HTTP API и QUIC-транспортом. Он авторизует приглашения, ведёт состав комнат, обрабатывает аудиокадры Opus и пересылает голос участникам той же комнаты.
 
-No Minecraft server-side mod is required when the world integration can call the backend HTTP API and send private system action-bar messages.
+HTTP API предназначен только для серверной интеграции. Игровой клиент не обращается к нему и не получает API-ключ мира.
 
-## Trust boundaries and lifecycle
+## Поток подключения игрока
 
-- World-to-backend management requests use HTTPS. Ordinary room and invitation operations use the `World-API-Key` header; owner registration and key-management operations use the private Bootstrap Key and `Owner-UUID`. Neither key is ever sent to player clients.
-- The world API key remains in server-side world/module configuration and is never included in the Fabric client.
-- Backend `POST /v1/tokens` issues a short-lived participant invitation token and peer metadata in server memory. Issuing that token does not create a QUIC connection, register a live peer, or add anyone to the room roster.
-- The world module sends the opaque token only to its intended player in a private action-bar message. Receiving `@VOICE INVITE <token>` stores/replaces that invitation in client memory and immediately starts a QUIC join when local voice is enabled. If voice is disabled, the token remains pending.
-- The client sends protocol opcode `0x01 JOIN` automatically after an invitation arrives while voice is enabled, or after the player explicitly runs `/justvoice join` or `/justvoice reconnect`. The participant becomes a room member only after the backend validates the token and replies with `0x02 JOINED`.
-- `/justvoice leave` sends a QUIC LEAVE and closes the transport while retaining the invitation in memory. `@VOICE CLOSE` and leaving the Minecraft world also clear the invitation.
-- The backend stores a SHA-256 digest of issued tokens in memory. A room deletion, token revocation, heartbeat expiry, or client leave closes an associated active voice session.
-- The QUIC connection validates the server TLS certificate and hostname and negotiates ALPN `just-voice/2`.
-- The client does not send Minecraft UUIDs. The voice roster contains only short-lived peer IDs and presentation metadata (nickname and color).
-- `/justvoice off` is a local mute control: it stops capture and silences incoming playback but keeps existing QUIC room membership alive. `/justvoice on` resumes local audio and never joins a room by itself.
+1. При запуске мира серверная интеграция создаёт комнату или восстанавливает её через `POST /v1/rooms/heartbeat`.
+2. Интеграция периодически отправляет heartbeat, чтобы комната оставалась активной.
+3. При входе игрока интеграция вызывает `POST /v1/rooms/tokens/create` и получает персональный токен приглашения, обычное имя, отображаемое имя и временный peer ID.
+4. Токен передаётся только целевому игроку через приватное action bar сообщение `@VOICE INVITE <token>`.
+5. Если локальный голос включён, клиент подключается к voice host по QUIC и первым DATAGRAM отправляет `JOIN` с токеном. Если голос выключен, приглашение сохраняется в памяти до ручного подключения.
+6. Backend проверяет токен, назначает участнику peer ID и отправляет снимок состава комнаты.
+7. Во время разговора клиент посылает Opus-кадры, а backend обрабатывает и отправляет их остальным участникам комнаты.
 
-Leading spaces may be added before @VOICE; the client strips them before parsing. Recognized directives are canceled before display. This is visual concealment only: a modified client or packet/debug tool can still inspect the token. Use short-lived, player-specific tokens and revoke them promptly.
+Выдача приглашения сама по себе не подключает игрока. Игрок становится участником голосовой комнаты только после успешной проверки токена в QUIC-соединении.
 
-## Client commands
+## Границы доверия
 
-- `/justvoice join` — manually join the room using the pending invitation token, for example after receiving an invitation while voice was disabled or after `/justvoice leave`.
-- `/justvoice leave` — leave the room but keep the pending token for a later join.
-- `/justvoice on` and `/justvoice off` — enable or mute local capture/playback without changing existing room membership.
-- `/justvoice reconnect` — force a new QUIC connection using the current in-memory invitation token.
-- `/justvoice settings` — open audio device, gain, volume, and microphone icon settings.
-- `/justvoice players` — open participant-specific volume and mute controls.
-- `/justvoice list` — print the currently known room roster.
+- API-ключ мира хранится только на стороне серверной интеграции и передаётся backend в заголовке `World-API-Key`.
+- API-ключ нельзя помещать в конфигурацию Fabric-клиента, отправлять игрокам или включать в сообщения Minecraft.
+- Игрок получает только персональный токен приглашения, который даёт доступ к одной конкретной комнате.
+- Токен приглашения передаётся как приватная системная action bar директива. Не отправляй его в общий чат.
+- Клиент хранит приглашение только в оперативной памяти и не записывает его в конфигурационные файлы или журналы.
+- Маскировка директивы action bar не является самостоятельной защитой токена: модифицированный клиент или инструменты анализа трафика могут извлечь токен. Для прекращения доступа серверная интеграция должна отозвать приглашение.
+- Клиент не отправляет backend UUID Minecraft или адрес игрового сервера. Для идентификации участника в голосовой комнате используется временный peer ID.
 
-Temporary QUIC/network failures trigger automatic reconnect attempts after 1, 2, 4, 8, 15, and then 30 seconds, but only after an automatic or explicit join attempt has started a session. Retries continue while the Minecraft world connection remains active and local voice is enabled. An expired or revoked invitation stops retries because the world integration must issue a fresh token. Leaving the Minecraft world clears the in-memory token and cancels reconnect.
+Распознаваемые системные директивы:
 
-## World directives
+- `@VOICE INVITE <token>` — сохранить или заменить приглашение; при включённом голосе начать QUIC-подключение.
+- `@VOICE CLOSE` — остановить запись/воспроизведение, закрыть соединение и очистить локальное приглашение.
 
-The client mixin intercepts Minecraft's dedicated ClientboundSetActionBarTextPacket before vanilla renders it. Overlay-flagged system messages are accepted as a fallback. Player-authored chat messages are never accepted as voice directives:
+Клиент принимает директивы из action bar системного сообщения. Обычные сообщения игроков в чате не выполняют команды `@VOICE`.
 
-- `@VOICE INVITE <token>` — save/replace the pending invitation and immediately start QUIC JOIN if local voice is enabled; otherwise keep the invitation pending without connecting.
-- `/justvoice join` — open QUIC and authenticate using the pending invitation.
-- `/justvoice leave` — close QUIC while retaining the invitation in memory.
-- `@VOICE CLOSE` — stop audio, clear local credentials, and close the client session.
+## Комнаты и срок жизни данных
 
-A marker delivered outside the action bar is discarded and never executed.
+Пространство комнат определяется API-ключом мира. Внутри него комнаты разделяются по `room_id`. Один мир может использовать несколько комнат, например для разных каналов общения.
 
-## QUIC transport
+Состояние распределено так:
 
-- QUIC ALPN: just-voice/2; QUIC DATAGRAM is required.
-- 0x01 JOIN — ASCII invitation token.
-- 0x02 JOINED — assigned 8-byte peer ID.
-- 0x03 LEAVE — leave the current room.
-- 0x04 ROSTER_REQUEST — request a roster snapshot.
-- 0x05 PEER_PROFILE and 0x06 PEER_LEFT — live participant metadata and departure.
-- 0x08 ROSTER_BEGIN, 0x09 ROSTER_ENTRY, 0x0A ROSTER_END — bracket a complete roster snapshot, keeping snapshot entries separate from live join events.
-- 0x10 VOICE — uint32 sequence, uint32 timestamp, then an Opus frame.
-- 0x11 VOICE_RELAY — 8-byte sender peer ID, sequence, timestamp, then the original Opus frame.
-- 0x7F ERROR — server-side protocol or authorization error.
+| Данные | Хранение |
+|---|---|
+| Реестр API-ключей мира | SQLite |
+| Комнаты и их настройки | RAM backend |
+| Приглашения и хеши токенов | RAM backend |
+| Профили, цвет и mute | RAM backend |
+| Подключённые QUIC-сессии | RAM backend |
+| Состав участников | RAM backend |
 
-Integer fields use network byte order. The server relays Opus payloads unchanged; it does not decode or re-encode voice packets. QUIC PING keepalives are used while idle rather than sending synthetic audio.
+Комната автоматически удаляется, если heartbeat не поступал в течение 30 секунд по умолчанию. При удалении комнаты закрываются её соединения и становятся недействительными все связанные приглашения.
 
-## Audio and presentation
+После перезапуска backend API-ключи остаются действительными, но комнаты, приглашения и активные сессии из RAM теряются. Серверная интеграция должна восстановить комнаты с помощью heartbeat и создать новые приглашения игрокам.
 
-- Audio is mono, 48 kHz, with 20 ms Opus frames.
-- The client uses OpenAL for microphone capture and speaker playback, and Concentus for Opus encoding/decoding.
-- Capture is opened only while push-to-talk is held and local voice is enabled.
-- Incoming audio has an independent Opus decoder per peer. Decoded PCM is mixed locally and passed through per-player mute/volume and master-volume controls.
-- The HUD displays the selected microphone icon beside the hotbar and a compact list of recent speakers. A colored MIC marker is rendered above active speakers in third person.
-- Audio preferences and per-player volume/mute choices are stored locally under config/just-voice/. Custom microphone PNGs are stored under config/just-voice/mic-icons/.
+Рекомендуемый интервал heartbeat — около 10 секунд.
 
-## Build and verification
+## QUIC-транспорт
 
-The client targets Minecraft Java Edition 26.4, Fabric Loader 0.20.1, Fabric API 0.169.3+26.4, Java 25, Fabric Loom 1.19.7, and Gradle 9.8.2. CI runs gradle --no-daemon build on pushes and pull requests. A live audio check requires a matching Just Voice Server using protocol v2.
+- QUIC поверх UDP с TLS 1.3.
+- ALPN: `just-voice/2`.
+- QUIC DATAGRAM обязателен.
+- Порт по умолчанию: UDP `24454`.
+- Клиент проверяет сертификат voice backend и имя хоста. При подключении по IP сертификат должен содержать IP SAN для этого адреса.
+- QUIC PING поддерживает соединение в периоды без речи.
+
+Подробные форматы сообщений приведены в [QUIC-протоколе v2](voice-protocol.md).
+
+## Обработка аудио
+
+Голос передаётся кадрами Opus: mono, 48 кГц, 20 мс на кадр.
+
+Backend не пересылает входящие Opus-байты без изменений. Для каждого подключённого участника используется отдельный Opus decoder и encoder:
+
+1. Backend принимает голосовой DATAGRAM.
+2. Декодирует Opus в PCM.
+3. Ограничивает пики сигнала до -15 dBFS.
+4. Повторно кодирует PCM с битрейтом, заданным для комнаты.
+5. Пересылает кадр всем остальным подключённым участникам комнаты.
+
+Sequence number и timestamp исходного аудиокадра сохраняются. Допустимый битрейт комнаты по умолчанию составляет 6–32 кбит/с, стандартное значение — 32 кбит/с. Изменение битрейта применяется к активным кодировщикам без переподключения.
+
+Серверный mute блокирует отправку голоса заглушённого участника другим участникам, но не мешает ему слышать остальных. Состояние mute передаётся клиентам через metadata-сообщение протокола.
+
+## Клиентские команды
+
+- `/justvoice join` — подключиться по сохранённому приглашению.
+- `/justvoice leave` — покинуть голосовую комнату, сохранив приглашение в памяти.
+- `/justvoice on` и `/justvoice off` — локально включить или выключить микрофон и воспроизведение, не меняя членство в комнате.
+- `/justvoice reconnect` — принудительно переподключиться по текущему приглашению.
+- `/justvoice settings` — открыть настройки аудио.
+- `/justvoice players` — настроить громкость и локальное отключение отдельных игроков.
+- `/justvoice list` — вывести известный клиенту список участников.
+
