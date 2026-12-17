@@ -73,6 +73,5 @@ ca-cert-file=
 ## Документация
 
 - [Архитектура Just Voice](docs/architecture.md)
-- [HTTP API v1](docs/server-api.md)
 - [QUIC-протокол v2](docs/voice-protocol.md)
 - [Полное оглавление документации](docs/README.md)
